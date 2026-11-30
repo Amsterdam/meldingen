@@ -1,37 +1,34 @@
+# Import this pipeline as a GitHub-backed pipeline in Azure DevOps.
+
+name: backend-api-$(Build.SourceBranchName)-$(Build.BuildId)
+
 trigger:
-  tags:
-    include:
-      - main
+  batch: true
   branches:
     include:
       - main
 
-pr: none
+pr:
+  autoCancel: true
+  branches:
+    include:
+      - main
+  drafts: false
 
-pool: ManagedDevOpsPools
+resources:
+  repositories:
+    - repository: SiaInfra
+      type: git
+      name: AMS-PRJ-SIA/AMS-PRJ-SIA
+      ref: refs/heads/main
 
-# These defaults need to be set as variables on the pipeline in the Devops webinterface
-parameters:
-  - name: organization
-    displayName: The Azure Devops organisation URL
-    type: string
-    default: $(devops-organisation-url)
-  - name: project
-    displayName: The Azure Devops project which hosts the pipelines
-    type: string
-    default: $(devops-project-name)
-  - name: pipelineId
-    displayName: The Azure Devops pipeline ID which should be activated, this should be the Github application pipeline
-    type: string
-    default: $(devops-pipeline-id)
-  - name: buildPipelineBranch
-    displayName: The Github application pipeline branch to use, this normally should be main
-    type: string
-    default: refs/heads/master
-
-steps:
-  - bash: |
-      az pipelines run --project ${{parameters.project}} --id ${{parameters.pipelineId}} --branch ${{parameters.buildPipelineBranch}} --org ${{parameters.organization}} --parameters applicationBranch=$(Build.SourceBranch)
-    displayName: 'Trigger Meldingen application pipeline for branch $(Build.SourceBranch)'
-    env:
-      AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
+extends:
+  template: /pipelines/apps/build/templates/build-n-test.yaml@SiaInfra
+  parameters:
+    environment: ont # Change this to the desired environment. 
+    apps:
+      - backend-api
+    pipelineRepository: SiaInfra
+    applicationRepository: self
+    test: true
+    updateDeploymentTag: ${{ ne(variables['Build.Reason'], 'PullRequest') }}
