@@ -20,7 +20,7 @@ resources:
     - repository: SiaInfra
       type: git
       name: AMS-PRJ-SIA/AMS-PRJ-SIA
-      ref: refs/heads/main
+      ref: refs/heads/SIG-7738-set-up-btd-pipelines-and-config2
 
 extends:
   template: /pipelines/apps/build/templates/build-n-test.yaml@SiaInfra
