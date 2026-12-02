@@ -694,6 +694,7 @@ async def reply_note(db_session: AsyncSession, melding: Melding, user: User, not
         user=user,
         parent_note=note,
         parent_note_text_snapshot=note.text,
+        parent_updated_at_snapshot=note.updated_at,
     )
     new_note.created_at = utc_now() + timedelta(hours=1)
     new_note.updated_at = new_note.created_at

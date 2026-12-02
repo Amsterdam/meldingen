@@ -87,6 +87,7 @@ class NoteOutput(BaseOutputModel):
     classification_id: int | None = Field(default=None)
     parent_note_id: int | None = Field(default=None)
     parent_note_text_snapshot: str | None = Field(default=None)
+    parent_updated_at_snapshot: datetime | None = Field(default=None)
 
 
 class MeldingServiceLevelObjectiveOutput(BaseModel):

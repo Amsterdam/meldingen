@@ -66,6 +66,7 @@ class NoteFactory(BaseNoteFactory[Note, Melding, User]):
             user=user,
             parent_note=parent_note,
             parent_note_text_snapshot=parent_note.text if parent_note else None,
+            parent_updated_at_snapshot=parent_note.updated_at if parent_note else None,
         )
 
 
