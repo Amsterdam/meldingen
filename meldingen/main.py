@@ -46,6 +46,10 @@ def get_application() -> FastAPI:
     )
     application.include_router(api_router)
 
+    @application.get("/status/health", tags=["status"], openapi_extra={"security": []})
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
     @application.exception_handler(IntegrityError)
     async def sql_alchemy_integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
         return JSONResponse(
