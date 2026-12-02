@@ -54,6 +54,7 @@ class TestAddNote:
         assert "id" in data
         assert "created_at" in data
         assert "updated_at" in data
+        assert data["parent_updated_at_snapshot"] is None
 
         notes = (await db_session.execute(select(Note).where(Note.melding_id == melding.id))).unique().scalars().all()
         assert len(notes) == 1
@@ -173,6 +174,8 @@ class TestAddNote:
         assert data["text"] == "A reply"
         assert data["parent_note_id"] == note.id
         assert data["parent_note_text_snapshot"] == note.text
+        assert data["parent_updated_at_snapshot"] is not None
+        assert datetime.fromisoformat(data["parent_updated_at_snapshot"]) == note.updated_at
         assert data["melding_id"] == melding.id
         assert "created_at" in data
         assert "updated_at" in data
@@ -261,26 +264,27 @@ class TestRetrieveNote:
         client: AsyncClient,
         auth_behandelaar: User,
         melding: Melding,
-        note: Note,
+        reply_note: Note,
     ) -> None:
         response = await client.get(
-            app.url_path_for("melding:retrieve-note", melding_id=melding.id, note_id=note.id),
+            app.url_path_for("melding:retrieve-note", melding_id=melding.id, note_id=reply_note.id),
         )
 
         assert response.status_code == HTTP_200_OK
 
         data = response.json()
-        assert data["id"] == note.id
-        assert data["text"] == "An existing note"
+        assert data["id"] == reply_note.id
+        assert data["text"] == reply_note.text
         assert data["melding_id"] == melding.id
         assert "created_at" in data
         assert "updated_at" in data
-        assert data["user"]["id"] == note.user.id
-        assert data["user"]["email"] == note.user.email
-        assert data["user"]["username"] == note.user.username
+        assert data["user"]["id"] == reply_note.user.id
+        assert data["user"]["email"] == reply_note.user.email
+        assert data["user"]["username"] == reply_note.user.username
 
-        assert data["parent_note_id"] == note.parent_note_id
-        assert data["parent_note_text_snapshot"] == note.parent_note_text_snapshot
+        assert data["parent_note_id"] == reply_note.parent_note_id
+        assert data["parent_note_text_snapshot"] == reply_note.parent_note_text_snapshot
+        assert datetime.fromisoformat(data["parent_updated_at_snapshot"]) == reply_note.parent_updated_at_snapshot
 
 
 class TestUpdateNoteUnauthorized(BaseUnauthorizedTest):
@@ -548,6 +552,7 @@ class TestListNotes:
             user=user,
             parent_note=parent_note,
             parent_note_text_snapshot=parent_note.text,
+            parent_updated_at_snapshot=parent_note.updated_at,
         )
         db_session.add(reply_note)
         await db_session.commit()
@@ -566,6 +571,7 @@ class TestListNotes:
         assert first["melding_id"] == melding.id
         assert first["parent_note_id"] == parent_note.id
         assert first["parent_note_text_snapshot"] == parent_note.text
+        assert datetime.fromisoformat(first["parent_updated_at_snapshot"]) == parent_note.updated_at
         assert "created_at" in first
         assert "updated_at" in first
         assert first["user"]["id"] == user.id
@@ -580,6 +586,7 @@ class TestListNotes:
         assert second["melding_id"] == melding.id
         assert second["parent_note_id"] is None
         assert second["parent_note_text_snapshot"] is None
+        assert second["parent_updated_at_snapshot"] is None
         assert "created_at" in second
         assert "updated_at" in second
         assert second["user"]["id"] == user.id

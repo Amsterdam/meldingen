@@ -725,6 +725,8 @@ class Note(AsyncAttrs, BaseDBModel, BaseNote):
     parent_note: Mapped[Optional["Note"]] = relationship(default=None, remote_side="Note.id")
     # Stores a snapshot of the parent note's text at the time this note was created.
     parent_note_text_snapshot: Mapped[str | None] = mapped_column(String(), default=None)
+    # Stores a snapshot of the parent note's update time at the time this note was created.
+    parent_updated_at_snapshot: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
 
 class LlmEvalRunStatus(enum.StrEnum):
