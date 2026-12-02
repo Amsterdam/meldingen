@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -2130,7 +2130,7 @@ dev = [
 [[package]]
 name = "meldingen-core"
 version = "0.1.0"
-source = { git = "https://github.com/Amsterdam/meldingen-core.git?branch=main#07d24a48ff1035b2c8625f5226b8816925efc0c4" }
+source = { git = "https://github.com/Amsterdam/meldingen-core.git?branch=main#87817387f11f59a397e18e123001f4b1728a35ad" }
 dependencies = [
     { name = "plugfs" },
 ]
