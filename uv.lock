@@ -2130,7 +2130,7 @@ dev = [
 [[package]]
 name = "meldingen-core"
 version = "0.1.0"
-source = { git = "https://github.com/Amsterdam/meldingen-core.git?branch=main#6cc9d753103327bc12d000a06640577e4b7f93a5" }
+source = { git = "https://github.com/Amsterdam/meldingen-core.git?branch=main#faf2a092f7b6241849228832758402f3931c2790" }
 dependencies = [
     { name = "plugfs" },
 ]
