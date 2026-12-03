@@ -51,10 +51,20 @@ async def classification_has_asset_type(
 async def add_asset_to_melding(
     external_id: str, my_melding: dict[str, Any], asset_type: AssetType, app: FastAPI, client: AsyncClient
 ) -> Response:
-    response = await client.post(
-        app.url_path_for("melding:add-asset", melding_id=my_melding["id"]),
+    list_response = await client.get(
+        app.url_path_for("melding:assets_melder", melding_id=my_melding["id"]), params={"token": my_melding["token"]}
+    )
+    assert list_response.status_code == HTTP_200_OK
+    assets = [
+        {"external_id": asset["external_id"], "label": asset["label"], "subtype": asset["subtype"]}
+        for asset in list_response.json()
+    ]
+    assets.append({"external_id": external_id, "label": "Container", "subtype": "gft"})
+
+    response = await client.put(
+        app.url_path_for("melding:set-assets", melding_id=my_melding["id"]),
         params={"token": my_melding["token"]},
-        json={"external_id": external_id, "asset_type_id": asset_type.id, "label": "Container", "subtype": "gft"},
+        json={"asset_type_id": asset_type.id, "assets": assets},
     )
 
     return response
@@ -108,9 +118,8 @@ def asset_addition_succeeds(api_response: Response) -> None:
 )
 @async_step
 async def remove_asset_from_melding(
-    external_id: str, my_melding: dict[str, Any], app: FastAPI, client: AsyncClient
+    external_id: str, my_melding: dict[str, Any], asset_type: AssetType, app: FastAPI, client: AsyncClient
 ) -> Response:
-    # First get the list of assets to find the asset_id
     list_response = await client.get(
         app.url_path_for("melding:assets_melder", melding_id=my_melding["id"]), params={"token": my_melding["token"]}
     )
@@ -119,20 +128,19 @@ async def remove_asset_from_melding(
     assets = list_response.json()
     assert isinstance(assets, list)
 
-    # Find the asset with the matching external_id
-    asset_id = None
-    for asset in assets:
-        assert isinstance(asset, dict)
-        if asset.get("external_id") == external_id:
-            asset_id = asset.get("id")
-            break
+    assert any(asset["external_id"] == external_id for asset in assets), (
+        f"Asset with external_id {external_id} not found"
+    )
+    remaining_assets = [
+        {"external_id": asset["external_id"], "label": asset["label"], "subtype": asset["subtype"]}
+        for asset in assets
+        if asset["external_id"] != external_id
+    ]
 
-    assert asset_id is not None, f"Asset with external_id {external_id} not found"
-
-    # Delete the asset
-    response = await client.delete(
-        app.url_path_for("melding:delete-asset", melding_id=my_melding["id"], asset_id=asset_id),
+    response = await client.put(
+        app.url_path_for("melding:set-assets", melding_id=my_melding["id"]),
         params={"token": my_melding["token"]},
+        json={"asset_type_id": asset_type.id, "assets": remaining_assets},
     )
 
     return response

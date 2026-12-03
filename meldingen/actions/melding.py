@@ -1,8 +1,6 @@
 from fastapi import BackgroundTasks
-from meldingen_core.actions.melding import MeldingAddAssetAction as BaseMeldingAddAssetAction
 from meldingen_core.actions.melding import MeldingAddContactInfoAction as BaseMeldingAddContactInfoAction
 from meldingen_core.actions.melding import MeldingAnswerDeleteAction as BaseMeldingAnswerDeleteAction
-from meldingen_core.actions.melding import MeldingDeleteAssetAction as BaseMeldingDeleteAssetAction
 from meldingen_core.actions.melding import MeldingReclassifyAction as BaseMeldingReclassifyAction
 from meldingen_core.actions.melding import MeldingSetAssetsAction as BaseMeldingSetAssetsAction
 from meldingen_core.actions.melding import MeldingSubmitAction as BaseMeldingSubmitAction
@@ -35,12 +33,6 @@ class MeldingRetrieveAction:
 
 
 class AddContactInfoToMeldingAction(BaseMeldingAddContactInfoAction[Melding]): ...
-
-
-class MeldingAddAssetAction(BaseMeldingAddAssetAction[Melding, Asset, AssetType]): ...
-
-
-class MeldingDeleteAssetAction(BaseMeldingDeleteAssetAction[Melding, Asset]): ...
 
 
 class MeldingSetAssetsAction(BaseMeldingSetAssetsAction[Melding, Asset, AssetType]): ...
