@@ -8,7 +8,6 @@ from geojson_pydantic import Feature
 from geojson_pydantic.geometries import Geometry
 from meldingen_core.actions.attachment import AttachmentTypes, MelderDownloadAttachmentAction
 from meldingen_core.actions.melding import (
-    AssetData,
     MeldingAddAttachmentsAction,
     MeldingAnswerQuestionsAction,
     MeldingAssetsPayload,
@@ -29,7 +28,6 @@ from meldingen_core.actions.melding import (
 from meldingen_core.actions.note import NoteCreateAction, NoteRetrieveAction, NoteUpdateAction
 from meldingen_core.exceptions import InvalidInputException, LimitReachedException, NotFoundException
 from meldingen_core.labels import InvalidLabelException
-from meldingen_core.managers import RelationshipExistsException
 from meldingen_core.reclassification import ReclassificationNotAllowedException
 from meldingen_core.statemachine import MeldingBackofficeStates, MeldingStates, get_all_backoffice_states
 from meldingen_core.validators import AttachmentLimitReachedException, MediaTypeIntegrityError, MediaTypeNotAllowed
@@ -57,9 +55,7 @@ from meldingen.actions.form import AnswerCreateAction, AnswerUpdateAction
 from meldingen.actions.melding import (
     AddContactInfoToMeldingAction,
     AddLocationToMeldingAction,
-    MeldingAddAssetAction,
     MeldingAnswerDeleteAction,
-    MeldingDeleteAssetAction,
     MeldingGetPossibleNextStatesAction,
     MeldingListAction,
     MeldingReclassifyAction,
@@ -96,7 +92,6 @@ from meldingen.dependencies import (
     attachment_output_factory,
     melder_download_attachment_action,
     melder_melding_delete_attachment_action,
-    melding_add_asset_action,
     melding_add_attachments_action,
     melding_add_contact_action,
     melding_add_location_action,
@@ -109,7 +104,6 @@ from meldingen.dependencies import (
     melding_contact_info_added_action,
     melding_create_action,
     melding_create_output_factory,
-    melding_delete_asset_action,
     melding_get_possible_next_states_action,
     melding_list_action,
     melding_list_assets_action,
@@ -160,7 +154,6 @@ from meldingen.repositories import MeldingRepository, MeldingRepositoryListFilte
 from meldingen.schemas.input import (
     AnswerInputUnion,
     CompleteMeldingInput,
-    MeldingAssetInput,
     MeldingContactInput,
     MeldingInput,
     MeldingReclassificationInput,
@@ -1167,41 +1160,6 @@ async def set_assets(
     return await produce_output(melding)
 
 
-# TODO decommission after frontend uses the set-assets endpoint
-# Ticket SIG-7815
-@router.post(
-    "/{melding_id}/asset",
-    name="melding:add-asset",
-    responses={**not_found_response, **unauthorized_response},
-)
-async def add_asset(
-    melding: Annotated[Melding, Depends(verify_token_and_retrieve_melding)],
-    input: MeldingAssetInput,
-    action: Annotated[MeldingAddAssetAction, Depends(melding_add_asset_action)],
-    produce_output: Annotated[MeldingUpdateOutputFactory, Depends(melding_update_output_factory)],
-) -> MeldingUpdateOutput:
-    try:
-        melding = await action(
-            melding.id,
-            AssetData(
-                external_id=input.external_id,
-                asset_type_id=input.asset_type_id,
-                label=input.label,
-                subtype=input.subtype,
-            ),
-        )
-    except NotFoundException as e:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=str(e)) from e
-    except RelationshipExistsException as e:
-        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    except LimitReachedException as e:
-        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    except InvalidInputException as e:
-        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail=str(e)) from e
-
-    return await produce_output(melding)
-
-
 @router.get(
     "/{melding_id}/assets/melder",
     name="melding:assets_melder",
@@ -1245,24 +1203,6 @@ async def list_assets(
         output.append(produce_output(asset))
 
     return output
-
-
-# TODO decommission after frontend uses the set-assets endpoint
-# Ticket SIG-7815
-@router.delete(
-    "/{melding_id}/asset/{asset_id}",
-    name="melding:delete-asset",
-    responses={**not_found_response, **unauthorized_response},
-)
-async def delete_asset(
-    melding: Annotated[Melding, Depends(verify_token_and_retrieve_melding)],
-    asset_id: Annotated[int, Path(description="The id of the asset.", ge=1)],
-    action: Annotated[MeldingDeleteAssetAction, Depends(melding_delete_asset_action)],
-) -> None:
-    try:
-        await action(melding.id, asset_id)
-    except NotFoundException as e:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=str(e)) from e
 
 
 @router.post(

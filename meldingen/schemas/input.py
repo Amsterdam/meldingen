@@ -336,13 +336,6 @@ class AssetTypeUpdateInput(BaseModel):
     max_assets: int | None = None
 
 
-class MeldingAssetInput(BaseModel):
-    external_id: str
-    asset_type_id: int
-    label: str
-    subtype: str
-
-
 class MeldingAssetInputV2(BaseModel):
     external_id: str
     label: str
