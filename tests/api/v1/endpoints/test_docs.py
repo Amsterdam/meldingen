@@ -1,5 +1,6 @@
 from typing import Final
 
+import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
@@ -21,6 +22,7 @@ class TestScalarEndpoint:
         assert f'<script src="{SCALAR_JS_URL}">' in response.text
         assert "@scalar/api-reference@" in SCALAR_JS_URL
 
+    @pytest.mark.anyio
     async def test_scalar_openapi_url_includes_root_path(self, app: FastAPI) -> None:
         root_path = "/public-api"
         transport = ASGITransport(app=app, root_path=root_path)
