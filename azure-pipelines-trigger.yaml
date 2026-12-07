@@ -1,0 +1,32 @@
+# Import this pipeline as a GitHub-backed pipeline in Azure DevOps.
+name: backend-api-$(Build.SourceBranchName)-$(Build.BuildId)
+
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+
+pr:
+  autoCancel: true
+  branches:
+    include:
+      - main
+  drafts: false
+
+resources:
+  repositories:
+    - repository: SiaInfra
+      type: git
+      name: AMS-PRJ-SIA/AMS-PRJ-SIA
+
+extends:
+  template: /pipelines/apps/build/templates/build-n-test.yaml@SiaInfra
+  parameters:
+    environment: ont # Tests and builds in the AzureDevops ont environment.
+    apps:
+      - backend-api
+    pipelineRepository: SiaInfra
+    applicationRepository: self
+    test: true
+    updateDeploymentTag: ${{ ne(variables['Build.Reason'], 'PullRequest') }}
