@@ -93,9 +93,7 @@ from meldingen.actions.mail import PreviewMailAction
 from meldingen.actions.melding import (
     AddContactInfoToMeldingAction,
     AddLocationToMeldingAction,
-    MeldingAddAssetAction,
     MeldingAnswerDeleteAction,
-    MeldingDeleteAssetAction,
     MeldingGetPossibleNextStatesAction,
     MeldingListAction,
     MeldingReclassifyAction,
@@ -259,7 +257,8 @@ from meldingen.wfs import ProxyWfsProviderValidator
 
 def sql_echo_value() -> bool | str:
     echo: bool | str = False
-    match settings.log_level:
+    log_level = settings.log_level_sqlalchemy if settings.log_level_sqlalchemy is not None else settings.log_level
+    match log_level:
         case logging.INFO:
             echo = True
         case logging.DEBUG:
@@ -946,40 +945,12 @@ def melding_set_assets_action(
     )
 
 
-def melding_add_asset_action(
-    melding_repository: Annotated[MeldingRepository, Depends(melding_repository)],
-    asset_repository: Annotated[AssetRepository, Depends(asset_repository)],
-    asset_type_repository: Annotated[AssetTypeRepository, Depends(asset_type_repository)],
-    asset_factory: Annotated[AssetFactory, Depends(asset_factory)],
-    relationship_manager: Annotated[RelationshipManager[Melding, Asset], Depends(melding_asset_relationship_manager)],
-) -> MeldingAddAssetAction:
-    return MeldingAddAssetAction(
-        melding_repository,
-        asset_repository,
-        asset_type_repository,
-        asset_factory,
-        relationship_manager,
-    )
-
-
 def melding_list_assets_action(
     melding_repository: Annotated[MeldingRepository, Depends(melding_repository)],
     relationship_manager: Annotated[RelationshipManager[Melding, Asset], Depends(melding_asset_relationship_manager)],
 ) -> ListAssetsAction:
     return ListAssetsAction(
         melding_repository,
-        relationship_manager,
-    )
-
-
-def melding_delete_asset_action(
-    melding_repository: Annotated[MeldingRepository, Depends(melding_repository)],
-    asset_repository: Annotated[AssetRepository, Depends(asset_repository)],
-    relationship_manager: Annotated[RelationshipManager[Melding, Asset], Depends(melding_asset_relationship_manager)],
-) -> MeldingDeleteAssetAction:
-    return MeldingDeleteAssetAction(
-        melding_repository,
-        asset_repository,
         relationship_manager,
     )
 

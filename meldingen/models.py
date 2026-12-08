@@ -688,6 +688,18 @@ class Attachment(AsyncAttrs, BaseDBModel, BaseAttachment):
     def has_optimized(self) -> bool:
         return self.optimized_path is not None and self.optimized_media_type is not None
 
+    @property
+    def optimized_file_name(self) -> str | None:
+        if self.optimized_path is None:
+            return None
+        return self.optimized_path.split("/")[-1]
+
+    @property
+    def thumbnail_file_name(self) -> str | None:
+        if self.thumbnail_path is None:
+            return None
+        return self.thumbnail_path.split("/")[-1]
+
 
 class Note(AsyncAttrs, BaseDBModel, BaseNote):
     """A free-form note that a Behandelaar can add to a melding. The text is stored as
@@ -713,6 +725,8 @@ class Note(AsyncAttrs, BaseDBModel, BaseNote):
     parent_note: Mapped[Optional["Note"]] = relationship(default=None, remote_side="Note.id")
     # Stores a snapshot of the parent note's text at the time this note was created.
     parent_note_text_snapshot: Mapped[str | None] = mapped_column(String(), default=None)
+    # Stores a snapshot of the parent note's update time at the time this note was created.
+    parent_updated_at_snapshot: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
 
 class LlmEvalRunStatus(enum.StrEnum):

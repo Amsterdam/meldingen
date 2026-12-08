@@ -57,14 +57,17 @@ class SimpleClassificationOutput(BaseOutputModel):
     asset_type: AssetTypeOutput | None = Field(default=None)
 
 
-class ClassificationOutput(BaseOutputModel):
+class ClassificationOutputPublic(BaseOutputModel):
     name: str
-    instructions: str | None = Field(default=None)
-    form: int | None = None
-    asset_type: int | None = None
     service_level_objective_text: str
     service_level_objective_days: int
     service_level_objective_day_type: DaysType
+
+
+class ClassificationOutput(ClassificationOutputPublic):
+    instructions: str | None = Field(default=None)
+    form: int | None = None
+    asset_type: int | None = None
 
 
 class LabelOutput(BaseOutputModel):
@@ -84,6 +87,7 @@ class NoteOutput(BaseOutputModel):
     classification_id: int | None = Field(default=None)
     parent_note_id: int | None = Field(default=None)
     parent_note_text_snapshot: str | None = Field(default=None)
+    parent_updated_at_snapshot: datetime | None = Field(default=None)
 
 
 class MeldingServiceLevelObjectiveOutput(BaseModel):

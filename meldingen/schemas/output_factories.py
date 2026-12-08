@@ -714,6 +714,7 @@ class NoteOutputFactory:
             classification_id=note.classification_id,
             parent_note_id=note.parent_note_id,
             parent_note_text_snapshot=note.parent_note_text_snapshot,
+            parent_updated_at_snapshot=note.parent_updated_at_snapshot,
             created_at=note.created_at,
             updated_at=note.updated_at,
         )
@@ -1039,7 +1040,7 @@ class AttachmentOutputFactory:
 
         if attachment.has_thumbnail:
             thumbnail = ThumbnailObject(
-                path=attachment.thumbnail_path,
+                filename=attachment.thumbnail_file_name,
                 media_type=attachment.thumbnail_media_type,
             )
         else:
@@ -1047,7 +1048,7 @@ class AttachmentOutputFactory:
 
         if attachment.has_optimized:
             optimized = OptimizedMediaObject(
-                path=attachment.optimized_path,
+                filename=attachment.optimized_file_name,
                 media_type=attachment.optimized_media_type,
             )
         else:
