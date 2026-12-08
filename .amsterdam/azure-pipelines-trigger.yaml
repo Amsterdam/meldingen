@@ -1,4 +1,5 @@
-# Import this pipeline as a GitHub-backed pipeline in Azure DevOps.
+# This pipeline is used to trigger the backend-api build and test process in Azure DevOps.
+# Because the pipeline lives in the Amsterdam ADO organization, it is not optimized for re-use across other CI/CD environments.
 name: backend-api-$(Build.SourceBranchName)-$(Build.BuildId)
 
 trigger:
@@ -7,12 +8,12 @@ trigger:
     include:
       - main
 
-pr:
-  autoCancel: true
-  branches:
-    include:
-      - main
-  drafts: false
+# pr:
+#   autoCancel: true
+#   branches:
+#     include:
+#       - main
+#   drafts: false
 
 resources:
   repositories:
