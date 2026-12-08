@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from meldingen.config import settings
 from meldingen.dependencies import database_engine, database_session, database_session_manager
 from meldingen.models import Classification
 from meldingen.schemas.input import ClassificationCreateInput
@@ -66,7 +67,7 @@ async def insert_missing_classifications(
 
 
 def load_classification_values(file_path: str) -> list[dict[str, str | None]]:
-    """Read and validate the seed file into a list of ``{"name", "instructions"}`` values."""
+    """Read classification values, replacing missing or legacy service text with the configured default."""
     try:
         with open(file_path) as f:
             data = json.load(f)
@@ -80,6 +81,8 @@ def load_classification_values(file_path: str) -> list[dict[str, str | None]]:
 
     values: list[dict[str, str | None]] = []
     for item in data:
+        if item.get("service_level_objective_text", "-") == "-":
+            item["service_level_objective_text"] = settings.mail_melding_confirmation_service_belofte_default
         input = dict(ClassificationCreateInput(**item))
         input["asset_type_id"] = input.pop("asset_type")
         values.append({key: value for key, value in input.items() if value is not None})

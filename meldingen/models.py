@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.ext.orderinglist import OrderingList, ordering_list
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, declared_attr, mapped_column, relationship
 
+from meldingen.config import settings
 from meldingen.schemas.types import DaysType
 from meldingen.utils import days_passed_since
 
@@ -76,8 +77,6 @@ class Asset(BaseDBModel, BaseAsset):
 
 SERVICE_LEVEL_OBJECTIVE_DAY_TYPE_DEFAULT = DaysType.calendar_days
 SERVICE_LEVEL_OBJECTIVE_DAYS_DEFAULT = 5
-# We use this default for new classifications that do not have a specific service level objective text set.
-# The field on the model is required but we don't want to force a specific value for every new classification, so we provide a default.
 SERVICE_LEVEL_OBJECTIVE_TEXT_DEFAULT = "-"
 
 
@@ -97,7 +96,9 @@ class Classification(AsyncAttrs, BaseDBModel, BaseClassification):
 
     # Service level objective is the concept that defines the expected response time for meldingen bound to this classification.
     service_level_objective_text: Mapped[str] = mapped_column(
-        String, default=SERVICE_LEVEL_OBJECTIVE_TEXT_DEFAULT, server_default=SERVICE_LEVEL_OBJECTIVE_TEXT_DEFAULT
+        String,
+        default_factory=lambda: settings.mail_melding_confirmation_service_belofte_default,
+        server_default=settings.mail_melding_confirmation_service_belofte_default,
     )
     service_level_objective_days: Mapped[int] = mapped_column(
         Integer, default=SERVICE_LEVEL_OBJECTIVE_DAYS_DEFAULT, server_default=str(SERVICE_LEVEL_OBJECTIVE_DAYS_DEFAULT)
