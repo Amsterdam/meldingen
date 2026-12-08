@@ -8,6 +8,7 @@ trigger:
     include:
       - main
 
+# Enable PR trigger if testing also incorporated
 # pr:
 #   autoCancel: true
 #   branches:
@@ -17,17 +18,17 @@ trigger:
 
 resources:
   repositories:
-    - repository: SiaInfra
+    - repository: MeldingenInfra
       type: git
       name: AMS-PRJ-SIA/AMS-PRJ-SIA
 
 extends:
-  template: /pipelines/apps/build/templates/build-n-test.yaml@SiaInfra
+  template: /pipelines/apps/build/templates/build-n-test.yaml@MeldingenInfra
   parameters:
     environment: ont # Tests and builds in the AzureDevops ont environment.
     apps:
       - backend-api
-    pipelineRepository: SiaInfra
+    pipelineRepository: MeldingenInfra
     applicationRepository: self
     test: true
     updateDeploymentTag: ${{ ne(variables['Build.Reason'], 'PullRequest') }}
