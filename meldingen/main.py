@@ -42,7 +42,7 @@ def register_log_filter() -> None:
             return (
                 record.args
                 and len(record.args) >= 3
-                and record.args[2] not in settings.exclude_endpoints_from_request_logs  # type: ignore
+                and record.args[2].split("?", 1)[0] not in settings.exclude_endpoints_from_request_logs  # type: ignore
             )
 
     logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
