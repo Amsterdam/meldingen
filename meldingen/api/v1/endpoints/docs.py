@@ -21,8 +21,9 @@ SCALAR_JS_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.43.15"
 
 @router.get("/", include_in_schema=True, response_class=HTMLResponse, name="docs:scalar")
 async def scalar_api_reference(request: Request) -> HTMLResponse:
+    root_path = request.scope.get("root_path", "").rstrip("/")
     return get_scalar_api_reference(
-        openapi_url=request.app.openapi_url,
+        openapi_url=f"{root_path}{request.app.openapi_url}",
         title="Meldingen API Reference",
         scalar_js_url=SCALAR_JS_URL,
         authentication={
