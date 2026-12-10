@@ -146,6 +146,7 @@ services:
       - jaeger
     ports:
       - "4317:4317"
+      - "4318:4318"
     # To connect the collector to App Insights/Log Analytics, please specify the connection string
     # environment:
     #  APPLICATIONINSIGHTS_CONNECTION_STRING: InstrumentationKey=[redacted];IngestionEndpoint=https://westeurope-5.in.applicationinsights.azure.com/;LiveEndpoint=https://westeurope.livediagnostics.monitor.azure.com/;ApplicationId=[redacted]
