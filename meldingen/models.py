@@ -75,9 +75,7 @@ class Asset(BaseDBModel, BaseAsset):
     subtype: Mapped[str] = mapped_column(String)
 
 
-SERVICE_LEVEL_OBJECTIVE_DAY_TYPE_DEFAULT = DaysType.calendar_days
 SERVICE_LEVEL_OBJECTIVE_DAYS_DEFAULT = 5
-SERVICE_LEVEL_OBJECTIVE_TEXT_DEFAULT = "-"
 
 
 class Classification(AsyncAttrs, BaseDBModel, BaseClassification):
