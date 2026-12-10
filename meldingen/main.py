@@ -1,10 +1,9 @@
-import asyncio
 import logging
 import os
-from typing import Annotated, Any
+from typing import Any
 
 from asgi_correlation_id import CorrelationIdMiddleware
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 from opentelemetry import trace
 from opentelemetry._logs import set_logger_provider
@@ -21,18 +20,32 @@ from opentelemetry.sdk.metrics._internal.export import PeriodicExportingMetricRe
 from opentelemetry.sdk.resources import SERVICE_NAME, Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.exc import IntegrityError
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.status import HTTP_409_CONFLICT, HTTP_503_SERVICE_UNAVAILABLE
+from starlette.status import HTTP_409_CONFLICT
 
 from meldingen.api.v1.api import api_router
 from meldingen.config import settings
-from meldingen.dependencies import database_engine
 from meldingen.middleware import ContentSizeLimitMiddleware
+
+
+def register_log_filter() -> None:
+    """
+    Removes logs from defined (healthiness/readiness) endpoints so they don't spam
+    and pollute application log flow
+    """
+
+    class EndpointFilter(logging.Filter):
+        def filter(self, record: logging.LogRecord) -> bool:
+            return (
+                record.args
+                and len(record.args) >= 3
+                and record.args[2].split("?", 1)[0] not in settings.exclude_endpoints_from_request_logs  # type: ignore
+            )
+
+    logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
 
 
 def get_application() -> FastAPI:
@@ -49,28 +62,6 @@ def get_application() -> FastAPI:
         docs_url="/swagger",
     )
     application.include_router(api_router)
-
-    @application.get("/status/health", tags=["status"], openapi_extra={"security": []})
-    async def health() -> dict[str, str]:
-        # Liveness probe for restart decisions; deliberately independent of the database.
-        return {"status": "ok"}
-
-    @application.get(
-        "/status/ready",
-        tags=["status"],
-        openapi_extra={"security": []},
-        responses={HTTP_503_SERVICE_UNAVAILABLE: {"description": "Database unavailable"}},
-    )
-    async def ready(engine: Annotated[AsyncEngine, Depends(database_engine)]) -> dict[str, str]:
-        # Readiness probe for traffic routing; checks database access within two seconds.
-        try:
-            async with asyncio.timeout(2):
-                async with engine.connect() as connection:
-                    await connection.execute(text("SELECT 1"))
-        except (SQLAlchemyError, OSError) as exc:
-            logging.getLogger(__name__).warning("Database readiness check failed", exc_info=True)
-            raise HTTPException(status_code=HTTP_503_SERVICE_UNAVAILABLE, detail="Database unavailable") from exc
-        return {"status": "ok"}
 
     @application.exception_handler(IntegrityError)
     async def sql_alchemy_integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
@@ -140,6 +131,7 @@ def add_custom_open_api_scheme(app: FastAPI) -> None:
 
 app = get_application()
 add_custom_open_api_scheme(app)
+register_log_filter()
 
 if os.getenv("CI") is None:
     # OpenTelemetry
