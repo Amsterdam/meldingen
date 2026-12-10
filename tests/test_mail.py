@@ -8,7 +8,7 @@ import pytest
 from meldingen.adapters.mail.jinja_renderer import JinjaMailRenderer
 from meldingen.adapters.mail.smtp_mailer import LOGO_CONTENT_ID, LOGO_SRC, SmtpMailer
 from meldingen.config import settings
-from meldingen.dependencies import default_classification, send_confirmation_mail_task
+from meldingen.dependencies import send_confirmation_mail_task
 from meldingen.mail import (
     BaseMailer,
     BaseMailRenderer,
@@ -19,7 +19,6 @@ from meldingen.mail import (
     SendConfirmationMailTask,
 )
 from meldingen.models import Classification, Melding
-from meldingen.repositories import ClassificationRepository
 
 RENDERED_MAIL = RenderedMail(html="<p>Hoi</p>", text="Hoi")
 
@@ -101,7 +100,11 @@ async def test_smtp_mailer_send_fails() -> None:
 
 @pytest.fixture
 def service_belofte_text(request: pytest.FixtureRequest) -> str:
-    return getattr(request, "param", None) or "-"
+    return getattr(
+        request,
+        "param",
+        "Service belofte {melding_categorie_service_belofte_dagen} {melding_categorie_service_belofte_dag_type}",
+    )
 
 
 @pytest.fixture
@@ -138,23 +141,23 @@ async def melding(classification: Classification) -> Melding:
 
 
 @pytest.mark.anyio
-async def test_confirmation_mail_uses_default_classification_service_level_objective_text(melding: Melding) -> None:
-    fallback = Classification(
-        name=settings.llm_fallback_classification_name,
-        service_level_objective_text="Wij reageren binnen {melding_categorie_service_belofte_dagen} {melding_categorie_service_belofte_dag_type}.",
-    )
-    repository = Mock(ClassificationRepository)
-    repository.find_by_name = AsyncMock(return_value=fallback)
+async def test_confirmation_mail_uses_configured_service_level_objective_text(melding: Melding) -> None:
     renderer = AsyncMock(BaseMailRenderer, return_value=RENDERED_MAIL)
     mailer = AsyncMock(BaseMailer)
 
-    classification = await default_classification(repository)
-    with patch.object(settings, "mail_melding_confirmation_body_text", "{melding_categorie_service_belofte_tekst}"):
-        task = send_confirmation_mail_task(classification, renderer, mailer)
+    with (
+        patch.object(settings, "mail_melding_confirmation_body_text", "{melding_categorie_service_belofte_tekst}"),
+        patch.object(
+            settings,
+            "mail_melding_confirmation_service_belofte_default",
+            "Wij reageren binnen {melding_categorie_service_belofte_dagen} {melding_categorie_service_belofte_dag_type}.",
+        ),
+    ):
+        melding.classification = Classification(name="Test")
+        task = send_confirmation_mail_task(renderer, mailer)
 
     await task(melding)
 
-    repository.find_by_name.assert_awaited_once_with(settings.llm_fallback_classification_name)
     renderer.assert_awaited_once_with(
         settings.mail_melding_confirmation_title,
         "Uw melding: ABC123",
@@ -176,7 +179,6 @@ async def test_send_confirmation_mail_task(melding: Melding) -> None:
         # Service level objective properties can also be used in the body template
         body_template="Tekst {melding_tekst} {melding_id}",
         subject_template="Onderwerp {melding_id}",
-        service_belofte_template="Service belofte {melding_categorie_service_belofte_dagen} {melding_categorie_service_belofte_dag_type}",
     )
     await task(melding)
 
@@ -191,7 +193,6 @@ class TestMailFormatting:
         body_template: str = "Tekst {melding_tekst} {melding_id}",
         subject_template: str = "Onderwerp {melding_id}",
         preview_template: str = "Preview {melding_id}",
-        service_belofte_template: str = "Service belofte {melding_categorie_service_belofte_dagen} {melding_categorie_service_belofte_dag_type}",
         titel: str = "Titel",
     ) -> tuple[AsyncMock, SendConfirmationMailTask, AsyncMock]:
         renderer = AsyncMock(BaseMailRenderer, return_value=RENDERED_MAIL)
@@ -203,7 +204,6 @@ class TestMailFormatting:
             preview_template=preview_template,
             body_template=body_template,
             subject_template=subject_template,
-            service_belofte_template=service_belofte_template,
         )
         return renderer, task, mailer
 
@@ -299,8 +299,10 @@ class TestMailFormatting:
             "Tekst Kapotte stoeptegel ABC123",
         )
 
-    @pytest.mark.parametrize("service_belofte_text", [""])
-    async def test_send_mail_with_empty_service_belofte(self, melding: Melding) -> None:
+    @pytest.mark.parametrize("service_belofte_text", ["", "-"])
+    async def test_send_mail_preserves_empty_or_dash_service_belofte(
+        self, melding: Melding, service_belofte_text: str
+    ) -> None:
         renderer, task, _mailer = self.send_mail_task(
             body_template="Tekst {melding_tekst} {melding_id} {melding_categorie_service_belofte_tekst}"
         )
@@ -309,7 +311,7 @@ class TestMailFormatting:
         renderer.assert_awaited_once_with(
             "Titel",
             "Preview ABC123",
-            "Tekst Kapotte stoeptegel ABC123",
+            f"Tekst Kapotte stoeptegel ABC123 {service_belofte_text}".strip(),
         )
 
     @pytest.mark.parametrize("service_belofte_text", ["Wij gaan aan de slag en nemen contact met u op."])
@@ -325,10 +327,10 @@ class TestMailFormatting:
             "U heeft ons het volgende laten weten:\n\n*Kapotte stoeptegel*\n\n### Wat we doen met uw melding\nWij gaan aan de slag en nemen contact met u op.\n\n### Meer weten?\nHeeft u nog een vraag over uw melding? Bel met het telefoonnummer [14 020](tel:14020), maandag tot en met vrijdag\nvan 08.00 tot 18.00. Geef dan ook het nummer van uw melding door: ABC123.\n\nMet vriendelijke groet,\n\nGemeente Amsterdam\n\n*Dit bericht is automatisch gemaakt met de informatie uit uw melding.*",
         )
 
+    @pytest.mark.parametrize("service_belofte_text", [settings.mail_melding_confirmation_service_belofte_default])
     async def test_send_mail_with_default_confirmation_mail_without_markdown_parsing(self, melding: Melding) -> None:
         renderer, task, _mailer = self.send_mail_task(
             body_template=settings.mail_melding_confirmation_body_text,
-            service_belofte_template=settings.mail_melding_confirmation_service_belofte_default,
         )
 
         await task(melding)
@@ -342,9 +344,7 @@ class TestMailFormatting:
 @pytest.mark.anyio
 async def test_send_confirmation_mail_task_without_email(melding: Melding) -> None:
     mailer = AsyncMock(BaseMailer)
-    task = SendConfirmationMailTask(
-        AsyncMock(BaseMailRenderer), mailer, "Titel", "Preview", "Tekst", "Onderwerp", "Servicebelofte"
-    )
+    task = SendConfirmationMailTask(AsyncMock(BaseMailRenderer), mailer, "Titel", "Preview", "Tekst", "Onderwerp")
     melding.email = None
 
     with pytest.raises(EmailAddressMissingException):
@@ -357,7 +357,7 @@ async def test_send_confirmation_mail_task_without_email(melding: Melding) -> No
 async def test_send_confirmation_mail_task_send_fails(melding: Melding) -> None:
     renderer = AsyncMock(BaseMailRenderer, return_value=RENDERED_MAIL)
     mailer = AsyncMock(BaseMailer, side_effect=MailException)
-    task = SendConfirmationMailTask(renderer, mailer, "Titel", "Preview", "Tekst", "Onderwerp", "Servicebelofte")
+    task = SendConfirmationMailTask(renderer, mailer, "Titel", "Preview", "Tekst", "Onderwerp")
 
     with pytest.raises(MailException):
         await task(melding)
