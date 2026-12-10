@@ -81,8 +81,6 @@ when `service_level_objective_text` is omitted or set to `"-"`. Explicit text
 is preserved, and existing classifications are not overwritten by seeding.
 Creating a classification through the API also uses the configured default
 when the field is omitted.
-Confirmation emails use the stored classification text directly, including
-an explicitly stored `"-"`.
 
 Migration `d9a4e7b2c601` backfills existing `"-"` values and sets the database
 default using the configuration available when the migration runs. Changing
