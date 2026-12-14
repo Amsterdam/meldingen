@@ -1,0 +1,34 @@
+# This pipeline is used to trigger the backend-api build and test process in Azure DevOps.
+# Because the pipeline lives in the Amsterdam ADO organization, it is not optimized for re-use across other CI/CD environments.
+name: backend-api-$(Build.SourceBranchName)-$(Build.BuildId)
+
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+
+# Enable PR trigger if testing also incorporated
+# pr:
+#   autoCancel: true
+#   branches:
+#     include:
+#       - main
+#   drafts: false
+
+resources:
+  repositories:
+    - repository: MeldingenInfra
+      type: git
+      name: AMS-PRJ-SIA/AMS-PRJ-SIA
+
+extends:
+  template: /pipelines/apps/build/templates/build-n-test.yaml@MeldingenInfra
+  parameters:
+    environment: ont # Tests and builds in the AzureDevops ont environment.
+    apps:
+      - backend-api
+    pipelineRepository: MeldingenInfra
+    applicationRepository: self
+    test: true
+    updateDeploymentTag: ${{ ne(variables['Build.Reason'], 'PullRequest') }}
