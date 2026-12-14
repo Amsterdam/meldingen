@@ -15,6 +15,7 @@ from starlette.status import (
     HTTP_422_UNPROCESSABLE_CONTENT,
 )
 
+from meldingen.config import settings
 from meldingen.models import (
     SERVICE_LEVEL_OBJECTIVE_DAYS_DEFAULT,
     AssetType,
@@ -201,21 +202,16 @@ class TestClassificationCreate(BaseUnauthorizedTest):
         assert violation.get("msg") == "String should have at most 1000 characters"
 
     @pytest.mark.anyio
-    async def test_create_classification_service_level_objective_text_required_violation(
+    async def test_create_classification_uses_default_service_level_objective_text(
         self, app: FastAPI, client: AsyncClient, auth_user: None
     ) -> None:
         response = await client.post(app.url_path_for(self.ROUTE_NAME), json={"name": "bla"})
 
-        assert response.status_code == HTTP_422_UNPROCESSABLE_CONTENT
-
-        data = response.json()
-        detail = data.get("detail")
-        assert len(detail) == 1
-
-        violation = detail[0]
-        assert violation.get("type") == "missing"
-        assert violation.get("loc") == ["body", "service_level_objective_text"]
-        assert violation.get("msg") == "Field required"
+        assert response.status_code == HTTP_201_CREATED
+        assert (
+            response.json()["service_level_objective_text"]
+            == settings.mail_melding_confirmation_service_belofte_default
+        )
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("classification_name", ["bla"], indirect=True)

@@ -788,7 +788,6 @@ async def default_classification(
 
 
 def send_confirmation_mail_task(
-    default_classification: Annotated[Classification, Depends(default_classification)],
     renderer: Annotated[BaseMailRenderer, Depends(mail_renderer)],
     mailer: Annotated[BaseMailer, Depends(mailer)],
 ) -> SendConfirmationMailTask:
@@ -800,7 +799,6 @@ def send_confirmation_mail_task(
         settings.mail_melding_confirmation_preview_text,
         settings.mail_melding_confirmation_body_text,
         settings.mail_melding_confirmation_subject,
-        default_classification.service_level_objective_text,
     )
 
 

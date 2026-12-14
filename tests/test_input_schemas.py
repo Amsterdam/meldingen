@@ -1,12 +1,20 @@
 import pytest
 from pydantic import ValidationError
 
+from meldingen.config import settings
 from meldingen.models import AnswerTypeEnum
 from meldingen.schemas.input import (
+    ClassificationCreateInput,
     NoteInput,
     TimeAnswerInput,
     _markdown_to_plain_text,
 )
+
+
+def test_classification_input_uses_configured_service_level_objective_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "mail_melding_confirmation_service_belofte_default", "Ingestelde servicebelofte")
+
+    assert ClassificationCreateInput(name="Test").service_level_objective_text == "Ingestelde servicebelofte"
 
 
 def test_note_input_strips_whitespace() -> None:

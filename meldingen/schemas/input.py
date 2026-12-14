@@ -14,6 +14,7 @@ from pydantic import (
 from pydantic.alias_generators import to_camel
 from pydantic_jsonlogic import JSONLogic
 
+from meldingen.config import settings
 from meldingen.markdown import MarkdownToPlainTextConverter
 from meldingen.models import (
     AnswerTypeEnum,
@@ -70,7 +71,7 @@ class ClassificationInput(BaseModel):
     service_level_objective_text: Annotated[
         str,
         StringConstraints(min_length=1, max_length=SERVICE_LEVEL_OBJECTIVE_TEXT_MAX_LENGTH, strip_whitespace=True),
-    ]
+    ] = Field(default_factory=lambda: settings.mail_melding_confirmation_service_belofte_default)
     # These 2 are optional, defaults are added automatically if not provided.
     service_level_objective_days: int | None = Field(default=None, ge=1, le=SERVICE_LEVEL_OBJECTIVE_DAYS_MAX)
     service_level_objective_day_type: DaysType | None = Field(default=None)

@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from sqlalchemy import select
@@ -10,9 +11,28 @@ from commands.seed import (
     insert_missing_classifications,
     load_classification_values,
 )
+from meldingen.config import settings
 from meldingen.models import Classification
 
 EXAMPLE_FILE_PATH = "./seed/examples/classifications.json"
+
+
+@pytest.mark.parametrize("text", [None, "-", "Specifieke servicebelofte"])
+def test_load_classification_values_uses_configured_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str | None
+) -> None:
+    monkeypatch.setattr(settings, "mail_melding_confirmation_service_belofte_default", "Ingestelde servicebelofte")
+    item = {"name": "Test"}
+    if text is not None:
+        item["service_level_objective_text"] = text
+    seed_file = tmp_path / "classifications.json"
+    seed_file.write_text(json.dumps([item]))
+
+    values = load_classification_values(str(seed_file))
+
+    assert values[0]["service_level_objective_text"] == (
+        text if text not in (None, "-") else "Ingestelde servicebelofte"
+    )
 
 
 def test_load_classification_values_reads_all_entries() -> None:

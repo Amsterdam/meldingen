@@ -74,6 +74,19 @@ Example:
 $ python main.py users add-to-group user@example.com test-group
 ```
 
+### Classifications
+
+Classification seeds use `API_MAIL_MELDING_CONFIRMATION_SERVICE_BELOFTE_DEFAULT`
+when `service_level_objective_text` is omitted or set to `"-"`. Explicit text
+is preserved, and existing classifications are not overwritten by seeding.
+Creating a classification through the API also uses the configured default
+when the field is omitted.
+
+Migration `d9a4e7b2c601` backfills existing `"-"` values and sets the database
+default using the configuration available when the migration runs. Changing
+the configuration later does not rewrite stored text or the database default.
+Downgrading restores the `"-"` database default without reverting backfilled text.
+
 ### Static forms
 
 #### 1. "static-forms add-primary"
