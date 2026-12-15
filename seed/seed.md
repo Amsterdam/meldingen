@@ -18,6 +18,10 @@ Seeding is **idempotent and insert-only**. Classifications are matched by their 
 already exist are left completely untouched. This means `python main.py seed` can run
 safely on every startup.
 
+The separate destructive O database reset restores the same standard database seeds;
+see [O database reset](../docs/development/e2e_reset.md).
+Reset is never invoked by normal seeding or startup.
+
 Existing classifications are **never updated or deleted**:
 
 - Editing the `instructions` of an already-seeded classification in the file has **no

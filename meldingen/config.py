@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="api_", env_nested_delimiter="__")
 
     # General settings
+    environment: str | None = None
     debug: bool = False
     log_level: int = logging.WARNING
     log_level_sqlalchemy: int | None = None
