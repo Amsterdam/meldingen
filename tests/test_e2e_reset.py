@@ -16,7 +16,9 @@ from meldingen.models import BaseDBModel
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("environment", [None, "", "acc", "prd", "ONT"])
-async def test_environment_guard_precedes_external_access(environment: str | None) -> None:
+async def test_environment_guard_precedes_external_access(
+    environment: str | None, capsys: pytest.CaptureFixture[str]
+) -> None:
     with (
         patch.object(e2e_reset, "settings", settings.model_copy(update={"environment": environment})),
         patch.object(e2e_reset, "create_async_engine") as engine,
@@ -26,6 +28,7 @@ async def test_environment_guard_precedes_external_access(environment: str | Non
         await e2e_reset.run_reset()
     engine.assert_not_called()
     seeds.assert_not_called()
+    assert capsys.readouterr().out == ""
 
 
 def test_environment_setting_is_explicit_and_unset_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -63,7 +66,7 @@ def test_management_command_reports_success_only_after_reset_finishes(fails: boo
 @pytest.mark.anyio
 @pytest.mark.parametrize("failure", [None, "truncate", "commit", "seed"])
 async def test_reset_commits_application_truncate_before_standard_seeds_without_storage_access(
-    failure: str | None,
+    failure: str | None, capsys: pytest.CaptureFixture[str]
 ) -> None:
     connection = MagicMock()
     connection.execute = AsyncMock()
@@ -72,12 +75,25 @@ async def test_reset_commits_application_truncate_before_standard_seeds_without_
     engine.begin.return_value.__aenter__.return_value = connection
     if failure == "truncate":
         connection.execute.side_effect = RuntimeError("truncate failed")
-    elif failure == "commit":
-        engine.begin.return_value.__aexit__.side_effect = RuntimeError("commit failed")
+    progress: list[str] = []
+
+    def commit(*args: object) -> None:
+        progress.extend(capsys.readouterr().out.splitlines())
+        assert progress == ["Truncating application tables..."]
+        if failure == "commit":
+            raise RuntimeError("commit failed")
+
+    if failure != "truncate":
+        engine.begin.return_value.__aexit__.side_effect = commit
 
     def standard_seeds(*args: object, **kwargs: object) -> None:
         engine.begin.return_value.__aexit__.assert_awaited_once_with(None, None, None)
         engine.dispose.assert_awaited_once()
+        progress.extend(capsys.readouterr().out.splitlines())
+        assert progress[-2:] == [
+            "Application tables truncated; transaction committed.",
+            "Restoring standard seed data...",
+        ]
         if failure == "seed":
             raise subprocess.CalledProcessError(1, "standard seeds")
 
@@ -92,6 +108,13 @@ async def test_reset_commits_application_truncate_before_standard_seeds_without_
                 await e2e_reset.run_reset()
         else:
             await e2e_reset.run_reset()
+    progress.extend(capsys.readouterr().out.splitlines())
+    if failure in ("truncate", "commit"):
+        assert progress == ["Truncating application tables..."]
+    elif failure == "seed":
+        assert "Standard seed data restored." not in progress
+    else:
+        assert progress[-1] == "Standard seed data restored."
     connection.execute.assert_awaited_once()
     sql = str(connection.execute.await_args.args[0])
     tables = ", ".join(f'public."{name}"' for name in sorted(BaseDBModel.metadata.tables))
