@@ -20,18 +20,22 @@ async def run_reset() -> None:
         raise ValueError("E2E reset requires API_ENVIRONMENT=ont")
     engine = create_async_engine(str(settings.database_dsn), hide_parameters=True)
     try:
+        typer.echo("Truncating application tables...")
         async with engine.begin() as connection:
             tables = ", ".join(f'public."{name}"' for name in sorted(BaseDBModel.metadata.tables))
             await connection.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY"))
+        typer.echo("Application tables truncated; transaction committed.")
     finally:
         await engine.dispose()
     # Standard seed commands commit through their own connections, after truncation releases its locks.
+    typer.echo("Restoring standard seed data...")
     await asyncio.to_thread(
         subprocess.run,
         ["bash", str(ROOT / "meldingen-entrypoint.sh"), "--seed-only", sys.executable],
         cwd=ROOT,
         check=True,
     )
+    typer.echo("Standard seed data restored.")
 
 
 @app.command("e2e-reset", help="Truncate ONT application tables and restore the existing standard database seeds.")
