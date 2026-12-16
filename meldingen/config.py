@@ -21,7 +21,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="api_", env_nested_delimiter="__")
 
     # General settings
-    # Used by the reset command, which is only allowed in ont.
     environment: str | None = None
     debug: bool = False
     log_level: int = logging.WARNING
