@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     # General settings
     environment: str | None = None
+    build_id: str = ""
     debug: bool = False
     log_level: int = logging.WARNING
     log_level_sqlalchemy: int | None = None

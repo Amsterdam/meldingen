@@ -9,15 +9,23 @@ from httpx import AsyncClient
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from meldingen.config import Settings, settings
 from meldingen.main import add_custom_open_api_scheme
 
 
-def test_health_after_startup(app: FastAPI) -> None:
+@pytest.mark.parametrize("build_id", [None, "", "12345", "release-abc123"])
+def test_health_after_startup(app: FastAPI, monkeypatch: pytest.MonkeyPatch, build_id: str | None) -> None:
+    if build_id is None:
+        monkeypatch.delenv("API_BUILD_ID", raising=False)
+    else:
+        monkeypatch.setenv("API_BUILD_ID", build_id)
+    monkeypatch.setattr(settings, "build_id", Settings().build_id)
+
     with TestClient(app) as client:
         response = client.get(app.url_path_for("health"))
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "buildID": build_id or ""}
 
 
 @pytest.mark.anyio
