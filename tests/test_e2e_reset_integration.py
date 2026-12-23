@@ -109,8 +109,11 @@ async def test_reset_restores_standard_seeds_in_isolated_migrated_database(isola
 
         async with engine.begin() as connection:
             assert (await connection.execute(select(Melding.id))).all() == []
-            assert [tuple(row) for row in (await connection.execute(select(User.id, User.email))).all()] == [
-                (1, "user@example.com")
+            assert [
+                tuple(row) for row in (await connection.execute(select(User.id, User.email).order_by(User.id))).all()
+            ] == [
+                (1, "user@example.com"),
+                (2, "user2@example.com"),
             ]
             assert set((await connection.execute(select(StaticForm.type))).scalars()) == {
                 "primary",

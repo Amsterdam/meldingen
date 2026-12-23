@@ -26,6 +26,7 @@ if [ "$seed_only" = true ] || [ "$1" = "fastapi" ] || [ "$1" = "uvicorn" ]; then
   fi
 
   run_seed "$python_command" main.py users add user@example.com
+  run_seed "$python_command" main.py users add user2@example.com
   run_seed "$python_command" main.py static-forms create
   if [ "$seed_only" = false ]; then
     run_seed "$python_command" main.py azure create-container
