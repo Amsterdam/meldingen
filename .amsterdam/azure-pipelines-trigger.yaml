@@ -25,7 +25,7 @@ resources:
 extends:
   template: /pipelines/apps/build/templates/build-n-test.yaml@MeldingenInfra
   parameters:
-    environment: ont # Tests and builds in the AzureDevops ont environment.
+    environment: acc
     apps:
       - backend-api
     pipelineRepository: MeldingenInfra
