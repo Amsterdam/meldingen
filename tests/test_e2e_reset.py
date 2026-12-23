@@ -171,10 +171,14 @@ def test_shared_seed_sequence_skips_storage_and_stops_on_failure_only_for_reset(
     )
     commands = [json.loads(line) for line in trace.read_text().splitlines()]
     seed_commands = [args[2] for args in commands if args[0] == "python"]
-    expected = ["users", "static-forms", "asset_types", "labels", "sources", "seed", "classifications"]
+    expected = ["users", "users", "static-forms", "asset_types", "labels", "sources", "seed", "classifications"]
     if not seed_only:
-        expected.insert(2, "azure")
-    assert seed_commands == (expected[:4] if seed_only and fail else expected)
+        expected.insert(3, "azure")
+    assert seed_commands == (expected[:5] if seed_only and fail else expected)
+    assert [args[1:] for args in commands if args[0] == "python" and args[2] == "users"] == [
+        ["main.py", "users", "add", "user@example.com"],
+        ["main.py", "users", "add", "user2@example.com"],
+    ]
     assert result.returncode == (1 if seed_only and fail else 0)
     assert any(args[0] == "alembic" for args in commands) is not seed_only
     assert any(args[0] == "fastapi" for args in commands) is not seed_only

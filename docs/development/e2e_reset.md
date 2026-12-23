@@ -21,7 +21,7 @@ locking or client-session inspection.
 ## Standard seeds only
 
 Reset reuses the seed sequence in `meldingen-entrypoint.sh --seed-only`:
-the existing `user@example.com`, primary/attachments/contact static forms,
+the test users `user@example.com` and `user2@example.com`, primary/attachments/contact static forms,
 `container` asset type, standard labels/sources, normal optional classification
 JSON and configured fallback classification. No new seed definitions, scenarios
 or fixed classification counts are added. Normal seed-file/skip behavior is
