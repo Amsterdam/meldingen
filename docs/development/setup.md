@@ -75,7 +75,7 @@ Leave the client secret empty.
 
 Afterwards you get forwarded to a keycloak login.
 
-The username is ```user@example.com``` and the password ```password```
+Log in with `user@example.com` or `user2@example.com`. The password for both test users is `password`.
 
 ### Keycloak
 
@@ -87,11 +87,12 @@ Provider for Meldingen.
 A user named `admin` is provided within the `master` realm. This user is 
 configured with the username `admin` and password `admin`.
 
-### Default User (meldingen realm)
+### Default Users (meldingen realm)
 
-A default user named `meldingen_user` is provided within the `meldingen` realm. 
-This user is configured with the same email address (user@example.com) as the 
-user we created earlier in the documentation. The password is `password`.
+Two default test users are provided within the `meldingen` realm:
+`meldingen_user` (`user@example.com`) and `meldingen_user2` (`user2@example.com`).
+Both email addresses are added to the backend database by `meldingen-entrypoint.sh`.
+The password for both users is `password`.
 
 ### Accessing Keycloak
 
