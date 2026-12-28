@@ -1,9 +1,11 @@
 import contextlib
 import logging
-from collections.abc import AsyncGenerator, AsyncIterator
+import os
+from collections.abc import AsyncGenerator, AsyncIterator, Iterator
 from typing import Any
 from unittest.mock import AsyncMock, Mock
 
+import httpx
 import pytest
 from _pytest.tmpdir import TempPathFactory
 from asgi_lifespan import LifespanManager
@@ -12,6 +14,7 @@ from azure.storage.blob.aio import ContainerClient
 from fastapi import FastAPI
 from filelock import FileLock
 from httpx import ASGITransport, AsyncClient
+from mailpit.client.api import API as MailpitAPI
 from meldingen_core.malware import BaseMalwareScanner
 from pdok_api_client.api.locatieserver_api import LocatieserverApi as PDOKApiInstance
 from pytest import FixtureRequest
@@ -39,7 +42,6 @@ from meldingen.generators import PublicIdGenerator
 from meldingen.main import get_application
 from meldingen.models import BaseDBModel, User
 
-pytest_plugins = ["mailpit.testing.pytest"]
 TEST_DATABASE_URL: str = str(settings.test_database_dsn)
 
 _NOISY_LOGGERS = (
@@ -58,6 +60,28 @@ _NOISY_LOGGERS = (
 
 for _logger_name in _NOISY_LOGGERS:
     logging.getLogger(_logger_name).setLevel(logging.WARNING)
+
+
+class JsonMailpitAPI(MailpitAPI):
+    # mailpit-api-client 1.0.0 sends form data, but Mailpit expects JSON.
+    def delete_messages(self, ids: list[str]) -> None:
+        response = httpx.request(
+            "DELETE",
+            f"{self.mailpit_url}/{self.MESSAGES_ENDPOINT}",
+            json={"IDs": ids},
+            timeout=self.timeout,
+        )
+        self.last_response = response
+        response.raise_for_status()
+
+
+@pytest.fixture(scope="session")
+def mailpit_api(request: FixtureRequest) -> Iterator[JsonMailpitAPI]:
+    url = getattr(request, "param", os.environ.get("TEST_MAILPIT_URL", "http://mailpit:8025"))
+    api = JsonMailpitAPI(url)
+    yield api
+    messages = api.get_messages()
+    api.delete_messages([message.id for message in messages.messages])
 
 
 @pytest.fixture

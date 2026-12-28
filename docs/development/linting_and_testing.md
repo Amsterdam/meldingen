@@ -43,6 +43,11 @@ the fixtures share a database; this also avoids database deadlocks and resource
 contention affecting timing assertions. Use `make test-alembic` for migration
 tests alone.
 
+The shared `mailpit_api` fixture uses a local client subclass to send JSON
+deletion requests, including session cleanup. The published
+`mailpit-api-client` 1.0.0 sends form data, which Mailpit 1.34.1 rejects.
+Set `TEST_MAILPIT_URL` to override the default `http://mailpit:8025` endpoint.
+
 CI propagates the pytest exit code and enforces the existing 95% coverage
 minimum. Reports are written to `test-results/alembic.xml`, `test-results/pytest.xml` and
 `test-results/coverage.xml`.

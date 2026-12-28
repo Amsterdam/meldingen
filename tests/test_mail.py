@@ -1,8 +1,10 @@
+import json
 from email.message import EmailMessage
 from typing import cast
 from unittest.mock import AsyncMock, Mock, patch
 
 import aiosmtplib
+import httpx
 import pytest
 
 from meldingen.adapters.mail.jinja_renderer import JinjaMailRenderer
@@ -19,8 +21,44 @@ from meldingen.mail import (
     SendConfirmationMailTask,
 )
 from meldingen.models import Classification, Melding
+from tests.conftest import JsonMailpitAPI, mailpit_api
 
 RENDERED_MAIL = RenderedMail(html="<p>Hoi</p>", text="Hoi")
+
+
+@pytest.mark.parametrize("ids,status_code", [(["message-id"], 200), ([], 200), (["message-id"], 400)])
+def test_mailpit_delete_messages(ids: list[str], status_code: int) -> None:
+    def handle_request(request: httpx.Request) -> httpx.Response:
+        assert request.method == "DELETE"
+        assert str(request.url) == "http://mailpit:8025/api/v1/messages"
+        assert request.headers["Content-Type"] == "application/json"
+        assert json.loads(request.content) == {"IDs": ids}
+        return httpx.Response(status_code)
+
+    api = JsonMailpitAPI("http://mailpit:8025", timeout=5)
+    with httpx.Client(transport=httpx.MockTransport(handle_request)) as client, patch("httpx.request", client.request):
+        if status_code == 400:
+            with pytest.raises(httpx.HTTPStatusError):
+                api.delete_messages(ids)
+        else:
+            api.delete_messages(ids)
+
+
+def test_mailpit_fixture_teardown_uses_json_client() -> None:
+    fixture = mailpit_api.__wrapped__(Mock(param="http://mailpit:8025"))
+    api = next(fixture)
+    response = httpx.Response(200, request=httpx.Request("DELETE", "http://mailpit:8025/api/v1/messages"))
+
+    with (
+        patch.object(api, "get_messages", return_value=Mock(messages=[Mock(id="message-id")])),
+        patch("httpx.request", return_value=response) as delete,
+        pytest.raises(StopIteration),
+    ):
+        next(fixture)
+
+    delete.assert_called_once_with(
+        "DELETE", "http://mailpit:8025/api/v1/messages", json={"IDs": ["message-id"]}, timeout=None
+    )
 
 
 @pytest.mark.anyio
