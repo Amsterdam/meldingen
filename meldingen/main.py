@@ -133,7 +133,7 @@ app = get_application()
 add_custom_open_api_scheme(app)
 register_log_filter()
 
-if os.getenv("CI") is None:
+if os.getenv("CI") is None and os.getenv("OTEL_SDK_DISABLED", "false").lower() != "true":
     # OpenTelemetry
     resource = Resource(attributes={SERVICE_NAME: settings.opentelemetry_service_name})
     # There can be only one tracer provider, and it cannot be changed after this, it will automatically be used
