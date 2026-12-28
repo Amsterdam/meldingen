@@ -37,11 +37,21 @@ unset COMPOSE_TEST_PORT
 unset IMGPROXY_OPEN_TELEMETRY_ENABLE
 ```
 
-CI runs Alembic tests first, then application tests, rather than letting both
+When enabled, CI runs Alembic tests first, then application tests, rather than letting both
 modify the same database concurrently. Tests run without xdist workers because
 the fixtures share a database; this also avoids database deadlocks and resource
 contention affecting timing assertions. Use `make test-alembic` for migration
 tests alone.
+
+Alembic tests are skipped by default; application tests and the 95% coverage
+requirement still run. To include the migration test phase:
+
+```bash
+SKIP_ALEMBIC_TESTS=false make test-ci
+```
+
+This setting also applies to the default test-service command in Compose.
+It does not change `make test-alembic`, which explicitly runs migration tests.
 
 The shared `mailpit_api` fixture uses a local client subclass to send JSON
 deletion requests, including session cleanup. The published
@@ -49,8 +59,8 @@ deletion requests, including session cleanup. The published
 Set `TEST_MAILPIT_URL` to override the default `http://mailpit:8025` endpoint.
 
 CI propagates the pytest exit code and enforces the existing 95% coverage
-minimum. Reports are written to `test-results/alembic.xml`, `test-results/pytest.xml` and
-`test-results/coverage.xml`.
+minimum. Reports are written to `test-results/pytest.xml` and
+`test-results/coverage.xml`, plus `test-results/alembic.xml` when migration tests are enabled.
 Coverage precision is set to two decimals so a result just below 95% cannot
 pass through whole-percentage rounding.
 

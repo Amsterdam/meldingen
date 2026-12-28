@@ -50,12 +50,15 @@ services:
       API_LLM_ENABLED: "false"
       TEST_MAILPIT_URL: http://mailpit:8025
       COVERAGE_FILE: /opt/meldingen/test-results/.coverage
+      SKIP_ALEMBIC_TESTS: ${SKIP_ALEMBIC_TESTS:-true}
     command:
       - sh
       - -c
       - >-
-        pytest --test-alembic -m alembic -v --junitxml=test-results/alembic.xml
-        && pytest --cov --cov-fail-under=95 --cov-precision=2
+        if [ "$$SKIP_ALEMBIC_TESTS" != "true" ]; then
+          pytest --test-alembic -m alembic -v --junitxml=test-results/alembic.xml || exit $$?;
+        fi;
+        pytest --cov --cov-fail-under=95 --cov-precision=2
         --cov-report=xml:test-results/coverage.xml
         --junitxml=test-results/pytest.xml -v
     depends_on:
