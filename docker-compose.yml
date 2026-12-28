@@ -216,7 +216,7 @@ services:
 
   mailpit:
     profiles: [dev, test, full]
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     ports:
       - "${COMPOSE_TEST_PORT:-8025}:8025"
       - "${COMPOSE_TEST_PORT:-1025}:1025"
