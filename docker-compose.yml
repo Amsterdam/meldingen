@@ -1,5 +1,6 @@
 services:
   meldingen:
+    profiles: [full]
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-backend}:${VERSION:-latest}
     build:
       context: .
@@ -16,7 +17,7 @@ services:
     ports:
       - "8000:8000"
     env_file:
-      - .env
+      - ${MELDINGEN_ENV_FILE:-.env.example}
     depends_on:
       database:
         condition: service_healthy
@@ -24,23 +25,65 @@ services:
         condition: service_healthy
       imgproxy:
         condition: service_healthy
-      otel-collector:
-        condition: service_started
       mailpit:
+        condition: service_started
+      keycloak:
         condition: service_started
     volumes:
       - ".:/opt/meldingen"
     networks:
       - meldingen_network
 
+  tests:
+    profiles: [test]
+    image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-backend}:${VERSION:-latest}-test
+    build:
+      context: .
+      args:
+        INSTALL_DEV: "true"
+    user: root
+    env_file:
+      - .env.example
+    environment:
+      CI: "true"
+      OTEL_SDK_DISABLED: "true"
+      API_LLM_ENABLED: "false"
+      TEST_MAILPIT_URL: http://mailpit:8025
+      COVERAGE_FILE: /opt/meldingen/test-results/.coverage
+      SKIP_ALEMBIC_TESTS: ${SKIP_ALEMBIC_TESTS:-true}
+    command:
+      - sh
+      - -c
+      - >-
+        if [ "$$SKIP_ALEMBIC_TESTS" != "true" ]; then
+          pytest --test-alembic -m alembic -v --junitxml=test-results/alembic.xml || exit $$?;
+        fi;
+        pytest --cov --cov-fail-under=95 --cov-precision=2
+        --cov-report=xml:test-results/coverage.xml
+        --junitxml=test-results/pytest.xml -v
+    depends_on:
+      database:
+        condition: service_healthy
+      azurite:
+        condition: service_healthy
+      imgproxy:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    volumes:
+      - "./test-results:/opt/meldingen/test-results"
+    networks:
+      - meldingen_network
+
   database:
+    profiles: [dev, test, full]
     image: postgis/postgis:16-3.4-alpine
     environment:
       POSTGRES_USER: meldingen
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: meldingen
     ports:
-      - "54321:5432"
+      - "${COMPOSE_TEST_PORT:-54321}:5432"
     volumes:
       - "./docker/postgres/docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d"
       - "pgdata:/var/lib/postgresql/data"
@@ -53,6 +96,7 @@ services:
       - meldingen_network
 
   keycloak:
+    profiles: [dev, full]
     build:
       context: docker/keycloak
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/keycloak}:${VERSION:-latest}
@@ -69,6 +113,7 @@ services:
       - meldingen_network
 
   docs:
+    profiles: [full]
     image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-backend}:${VERSION:-latest}
     ports:
       - "8001:8000"
@@ -79,6 +124,7 @@ services:
       - meldingen_network
 
   camel:
+    profiles: [full]
     image: apache/camel-jbang:4.4.0
     command: ["run", "--dev", "--deps=camel:http,camel:jackson,camel:undertow,camel:datasonnet,camel:rest,camel:openapi-java", "/etc/camel/routes/auth.camel.yaml", "/etc/camel/routes/fetch-meldingen-v1.camel.yaml"]
     depends_on:
@@ -105,11 +151,12 @@ services:
       - meldingen_network
 
   azurite:
+    profiles: [dev, test, full]
     image: mcr.microsoft.com/azure-storage/azurite:latest
     # temporarily skip api version check: https://github.com/Azure/Azurite/issues/2623
     command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --debug /var/log/azurite.log -l /opt/azurite/data --skipApiVersionCheck
     ports:
-      - "10000:10000"
+      - "${COMPOSE_TEST_PORT:-10000}:10000"
     healthcheck:
       test: nc 127.0.0.1 10000 -z
       interval: 1s
@@ -120,9 +167,10 @@ services:
       - meldingen_network
 
   imgproxy:
+    profiles: [dev, test, full]
     image: darthsim/imgproxy
     ports:
-      - "8081:8080"
+      - "${COMPOSE_TEST_PORT:-8081}:8080"
     environment:
       IMGPROXY_KEY: "000000"
       IMGPROXY_SALT: "111111"
@@ -132,7 +180,7 @@ services:
       IMGPROXY_ABS_ENDPOINT: http://azurite:10000/devstoreaccount1
       IMGPROXY_LOG_LEVEL: debug
       IMGPROXY_BASE_URL: abs://meldingencontainer/
-      IMGPROXY_OPEN_TELEMETRY_ENABLE: "true"
+      IMGPROXY_OPEN_TELEMETRY_ENABLE: ${IMGPROXY_OPEN_TELEMETRY_ENABLE:-false}
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     healthcheck:
@@ -141,6 +189,7 @@ services:
       - meldingen_network
 
   otel-collector:
+    profiles: [full]
     image: otel/opentelemetry-collector-contrib:0.143.1
     depends_on:
       - jaeger
@@ -156,6 +205,7 @@ services:
       - meldingen_network
 
   jaeger:
+    profiles: [full]
     image: jaegertracing/jaeger:2.2.0
     ports:
       # ui
@@ -168,13 +218,19 @@ services:
       - meldingen_network
 
   mailpit:
-    image: axllent/mailpit:latest
+    profiles: [dev, test, full]
+    image: axllent/mailpit:v1.34.1
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "${COMPOSE_TEST_PORT:-8025}:8025"
+      - "${COMPOSE_TEST_PORT:-1025}:1025"
     environment:
       MP_SMTP_AUTH_ALLOW_INSECURE: "true"
       MP_SMTP_AUTH: "test_smtp_user:smtp_secret"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
     networks:
       - meldingen_network
 
@@ -183,5 +239,4 @@ volumes:
   azurite: ~
 networks:
   meldingen_network:
-    name: meldingen_network
     driver: bridge

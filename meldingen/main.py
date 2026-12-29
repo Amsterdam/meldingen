@@ -133,7 +133,10 @@ app = get_application()
 add_custom_open_api_scheme(app)
 register_log_filter()
 
-if os.getenv("CI") is None:
+logger = logging.getLogger()
+logger.setLevel(settings.log_level)
+
+if os.getenv("CI") is None and os.getenv("OTEL_SDK_DISABLED", "false").lower() != "true":
     # OpenTelemetry
     resource = Resource(attributes={SERVICE_NAME: settings.opentelemetry_service_name})
     # There can be only one tracer provider, and it cannot be changed after this, it will automatically be used
@@ -149,9 +152,7 @@ if os.getenv("CI") is None:
 
     logging_handler = LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
 
-    logger = logging.getLogger()
     logger.addHandler(logging_handler)
-    logger.setLevel(settings.log_level)
 
     AioHttpClientInstrumentor().instrument()
 

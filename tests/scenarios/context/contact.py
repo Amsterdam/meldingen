@@ -40,3 +40,9 @@ async def i_add_the_contact_information_to_my_melding(
 def the_melding_contains_my_contact_information(contact_info: dict[str, Any], my_melding: dict[str, Any]) -> None:
     assert contact_info["email"] == my_melding["email"]
     assert contact_info["phone"] == my_melding["phone"]
+
+
+@then("the melding contains no contact information")
+def the_melding_contains_no_contact_information(my_melding: dict[str, Any]) -> None:
+    assert my_melding["email"] is None
+    assert my_melding["phone"] is None
