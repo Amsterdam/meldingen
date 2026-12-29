@@ -10,11 +10,68 @@ PyTest is used for running tests within the Meldingen application. To execute
 PyTest, run the following command:
 
 ```bash
-docker-compose run --rm meldingen pytest --test-alembic -v
+make test
 ```
 
-This command runs PyTest within the Meldingen container, executing tests while 
-providing verbose output.
+This builds the test image and runs pytest with only PostgreSQL, Azurite,
+imgproxy and Mailpit. The API is exercised in-process, so no API container,
+Keycloak, Camel, docs, collector or Jaeger is started. Real-LLM tests remain
+excluded by the default pytest marker filter.
+
+Run the same coverage and JUnit-producing command as Azure CI with:
+
+```bash
+make test-ci
+```
+
+The equivalent Compose command is:
+
+```bash
+export COMPOSE_TEST_PORT=0
+export IMGPROXY_OPEN_TELEMETRY_ENABLE=false
+docker compose -p meldingen-test \
+  --profile test up --build --abort-on-container-exit --exit-code-from tests
+docker compose -p meldingen-test \
+  --profile test down --volumes --remove-orphans
+unset COMPOSE_TEST_PORT
+unset IMGPROXY_OPEN_TELEMETRY_ENABLE
+```
+
+When enabled, CI runs Alembic tests first, then application tests, rather than letting both
+modify the same database concurrently. Tests run without xdist workers because
+the fixtures share a database; this also avoids database deadlocks and resource
+contention affecting timing assertions. Use `make test-alembic` for migration
+tests alone.
+
+Alembic tests are skipped by default; application tests and the 95% coverage
+requirement still run. To include the migration test phase:
+
+```bash
+SKIP_ALEMBIC_TESTS=false make test-ci
+```
+
+This setting also applies to the default test-service command in Compose.
+It does not change `make test-alembic`, which explicitly runs migration tests.
+
+The shared `mailpit_api` fixture uses a local client subclass to send JSON
+deletion requests, including session cleanup. The published
+`mailpit-api-client` 1.0.0 sends form data, which Mailpit 1.34.1 rejects.
+Set `TEST_MAILPIT_URL` to override the default `http://mailpit:8025` endpoint.
+
+CI propagates the pytest exit code and enforces the existing 95% coverage
+minimum. Reports are written to `test-results/pytest.xml` and
+`test-results/coverage.xml`, plus `test-results/alembic.xml` when migration tests are enabled.
+Coverage precision is set to two decimals so a result just below 95% cannot
+pass through whole-percentage rounding.
+
+The test project has its own network and test storage/database volumes; it
+does not use development data or claim development ports. `COMPOSE_TEST_PORT=0`
+lets Docker allocate unused host ports; the tests use internal service names
+and ports instead. The Make targets and Azure pipeline set this automatically.
+`make test-ci`
+cleans up even on failure. `make test`, `make test-pdb`, and `make test-coverage`
+leave dependencies running for repeated runs; use the `down` command above
+to clean up. To select a test, use `make test TEST=tests/test_main.py`.
 
 ## LLM classification evaluation
 

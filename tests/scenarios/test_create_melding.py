@@ -18,6 +18,11 @@ def test_create_melding(anyio_backend: str, test_database: None) -> None:
     pass
 
 
+@scenario("create_melding.feature", "A melder can submit without attachments or contact information")
+def test_create_melding_without_attachments_or_contact_info(anyio_backend: str, test_database: None) -> None:
+    pass
+
+
 @scenario("create_melding.feature", "A submitted unclassifiable melding by melder should get default classification")
 def test_create_melding_that_cannot_be_classified(
     anyio_backend: str, test_database: None, unclassifiable_classifier: AsyncMock

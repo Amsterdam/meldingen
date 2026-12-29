@@ -13,4 +13,6 @@ mypy-baseline.txt
 .pre-commit-config.yaml
 *.env
 .venv
+.vscode/
+test-results/
 integrations/

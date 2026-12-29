@@ -6,6 +6,7 @@ from meldingen.models import AnswerTypeEnum
 from meldingen.schemas.input import (
     ClassificationCreateInput,
     NoteInput,
+    NoteUpdateInput,
     TimeAnswerInput,
     _markdown_to_plain_text,
 )
@@ -27,17 +28,32 @@ def test_note_input_rejects_empty_text(text: str) -> None:
         NoteInput(text=text)
 
 
-def test_note_input_rejects_plain_text_over_limit() -> None:
+@pytest.mark.parametrize("schema", [NoteInput, NoteUpdateInput])
+def test_note_input_accepts_plain_text_at_limit(schema: type[NoteInput] | type[NoteUpdateInput]) -> None:
+    text = "a" * 1000
+    assert schema(text=text).text == text
+
+
+@pytest.mark.parametrize("schema", [NoteInput, NoteUpdateInput])
+def test_note_input_rejects_plain_text_over_limit(schema: type[NoteInput] | type[NoteUpdateInput]) -> None:
     with pytest.raises(ValidationError):
-        NoteInput(text="a" * 1001)
+        schema(text="a" * 1001)
 
 
-def test_note_input_accepts_markdown_over_limit_with_plain_text_under_limit() -> None:
+@pytest.mark.parametrize("text", ["", "   ", "\n\t "])
+def test_note_update_input_allows_empty_text_for_deletion(text: str) -> None:
+    assert NoteUpdateInput(text=text).text == ""
+
+
+@pytest.mark.parametrize("schema", [NoteInput, NoteUpdateInput])
+def test_note_input_accepts_markdown_over_limit_with_plain_text_under_limit(
+    schema: type[NoteInput] | type[NoteUpdateInput],
+) -> None:
     # The raw markdown exceeds 1000 characters, but the rendered plain text does not.
     text = "**" + ("a" * 999) + "**"
     assert len(text) > 1000
 
-    assert NoteInput(text=text).text == text
+    assert schema(text=text).text == text
 
 
 def test_note_input_does_not_count_paragraph_breaks_towards_the_limit() -> None:
@@ -75,12 +91,15 @@ def test_note_input_does_not_count_paragraph_breaks_towards_the_limit() -> None:
     assert NoteInput(text=text).text == text
 
 
-def test_note_input_rejects_visible_text_over_limit_even_with_line_breaks() -> None:
+@pytest.mark.parametrize("schema", [NoteInput, NoteUpdateInput])
+def test_note_input_rejects_visible_text_over_limit_even_with_line_breaks(
+    schema: type[NoteInput] | type[NoteUpdateInput],
+) -> None:
     # 1001 visible characters split across two paragraphs is genuinely too long, regardless of the
     # line break between them.
     text = ("a" * 500) + "\n\n" + ("a" * 501)
     with pytest.raises(ValidationError):
-        NoteInput(text=text)
+        schema(text=text)
 
 
 @pytest.mark.parametrize(
