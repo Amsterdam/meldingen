@@ -31,6 +31,8 @@ RUN if [ "$INSTALL_DEV" = "true" ]; then \
 
 COPY . /opt/meldingen
 
+ARG BUILD_ID=""
+ENV API_BUILD_ID=${BUILD_ID}
 ENV PYTHONPATH=/opt/meldingen
 
 USER meldingen

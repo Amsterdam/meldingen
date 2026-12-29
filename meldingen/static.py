@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.status import HTTP_503_SERVICE_UNAVAILABLE
 
+from meldingen.config import settings
 from meldingen.dependencies import database_engine
 
 router = APIRouter()
@@ -23,7 +24,7 @@ def robots() -> str:
 @router.get("/status/health", tags=["status"], openapi_extra={"security": []})
 async def health() -> dict[str, str]:
     # Liveness probe for restart decisions; deliberately independent of the database.
-    return {"status": "ok"}
+    return {"status": "ok", "buildID": settings.build_id}
 
 
 @router.get(
