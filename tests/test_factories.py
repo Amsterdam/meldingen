@@ -1,10 +1,12 @@
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
+from typing import Literal
 from unittest.mock import Mock, patch
 
 import pytest
 from azure.storage.blob.aio import ContainerClient
 from meldingen_core.statemachine import MeldingStates
+from sqlalchemy import cast
 
 from meldingen.factories import (
     AnswerFactory,
@@ -18,6 +20,7 @@ from meldingen.factories import (
 )
 from meldingen.models import (
     Answer,
+    AnswerTypeEnum,
     AssetType,
     Attachment,
     DateAnswer,
@@ -206,7 +209,9 @@ def test_answer_factory_non_text_answers(
 
 
 def test_answer_factory_rejects_unsupported_type() -> None:
-    answer_input = TextAnswerInput.model_construct(type="unsupported", text="text")
+    # Satisfy the type checker, impose as a valid AnswerTypeEnum literal
+    type = cast(Literal[AnswerTypeEnum.text], "unsupported")
+    answer_input = TextAnswerInput.model_construct(type=type, text="text")
 
     with pytest.raises(UnsupportedAnswerTypeException, match="Unsupported answer type: unsupported"):
         AnswerFactory()(answer_input, Melding("melding text"), Question(text="Question"))

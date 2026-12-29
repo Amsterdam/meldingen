@@ -2,7 +2,7 @@ import contextlib
 import logging
 import os
 from collections.abc import AsyncGenerator, AsyncIterator, Iterator
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, Mock
 
 import httpx
@@ -98,7 +98,8 @@ def alembic_engine() -> AsyncEngine:
 
 @compiles(DropTable, "postgresql")
 def _compile_drop_table(element: DropTable, compiler: DDLCompiler) -> str:
-    return compiler.visit_drop_table(element) + " CASCADE"
+    # visit_drop_table's type cannot be properly inferred, hence the cast to str.
+    return cast(str, compiler.visit_drop_table(element)) + " CASCADE"
 
 
 async def setup_database(db_engine: AsyncEngine) -> None:

@@ -1,3 +1,4 @@
+import inspect
 import json
 from email.message import EmailMessage
 from typing import cast
@@ -45,7 +46,7 @@ def test_mailpit_delete_messages(ids: list[str], status_code: int) -> None:
 
 
 def test_mailpit_fixture_teardown_uses_json_client() -> None:
-    fixture = mailpit_api.__wrapped__(Mock(param="http://mailpit:8025"))
+    fixture = inspect.unwrap(mailpit_api)(Mock(param="http://mailpit:8025"))
     api = next(fixture)
     response = httpx.Response(200, request=httpx.Request("DELETE", "http://mailpit:8025/api/v1/messages"))
 
