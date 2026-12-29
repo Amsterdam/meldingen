@@ -37,6 +37,14 @@ async def test_ready_after_startup(app: FastAPI, client: AsyncClient) -> None:
 
 
 @pytest.mark.anyio
+async def test_ready_after_startup_fail_test(app: FastAPI, client: AsyncClient) -> None:
+    response = await client.get(app.url_path_for("ready"))
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "blipblap"}
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("phase", "error"),
     [
