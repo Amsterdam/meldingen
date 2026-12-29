@@ -15,7 +15,8 @@ def test_validation_fails_when_jsonlogic_evaluation_fails(jsonlogic_validator: J
     with pytest.raises(JSONLogicValidationException) as exception_info:
         jsonlogic_validator('{">=":[1, 10]}', {})
 
-        assert exception_info.value.msg == "Input is not valid"
+    assert exception_info.value.msg == "Input is not valid"
+    assert exception_info.value.input == {}
 
 
 def test_validation_succeeds_for_if_statement(jsonlogic_validator: JSONLogicValidator) -> None:
@@ -44,7 +45,8 @@ def test_validation_fails_with_custom_message_for_if_statement(
     with pytest.raises(JSONLogicValidationException) as exception_info:
         jsonlogic_validator(logic, data)
 
-        assert exception_info.value.msg == error_msg
+    assert exception_info.value.msg == error_msg
+    assert exception_info.value.input == data
 
 
 @pytest.mark.parametrize(
@@ -105,7 +107,18 @@ def test_length_operator_positive(jsonlogic_validator: JSONLogicValidator) -> No
     jsonlogic_validator('{"if": [{"<=":[{"length": {"var": ["text"]}},3]},true,"Too long"]}', {"text": "ABC"})
 
 
-def test_length_operator_too_many_arguments(jsonlogic_validator: JSONLogicValidator) -> None:
+@pytest.mark.parametrize(
+    "logic,argument_count",
+    [('{"length": []}', 0), ('{"length": ["ABC", "DEF"]}', 2)],
+)
+def test_length_operator_invalid_argument_count(
+    jsonlogic_validator: JSONLogicValidator, logic: str, argument_count: int
+) -> None:
+    with pytest.raises(JSONLogicSyntaxError, match=f"^Expected 1 argument, got {argument_count}$"):
+        jsonlogic_validator(logic, {})
+
+
+def test_comparison_operator_too_many_arguments(jsonlogic_validator: JSONLogicValidator) -> None:
     with pytest.raises(JSONLogicSyntaxError):
         jsonlogic_validator('{"if": [{"<=":[{"length": {"var": ["text"]}},3,5]},true,"Too long"]}', {"text": "ABC"})
 

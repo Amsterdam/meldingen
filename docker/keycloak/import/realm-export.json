@@ -398,6 +398,29 @@
     "realmRoles" : [ "default-roles-meldingen" ],
     "notBefore" : 0,
     "groups" : [ ]
+  }, {
+    "id" : "c75ea63e-05e9-4c61-ae6b-401992f71efe",
+    "createdTimestamp" : 1706871345110,
+    "username" : "meldingen_user2",
+    "enabled" : true,
+    "totp" : false,
+    "emailVerified" : true,
+    "firstName" : "User2",
+    "lastName" : "Meldingen",
+    "email" : "user2@example.com",
+    "credentials" : [ {
+      "id" : "bdb32f9c-d3d9-4db4-b501-af66214048ab",
+      "type" : "password",
+      "userLabel" : "My password",
+      "createdDate" : 1706872084587,
+      "secretData" : "{\"value\":\"HHQnjeCTfJnyHkkfQ729NPoxGsLd28/WSs7x8l8XTV4=\",\"salt\":\"+dBrPqSAfd47dvt0bZ2IKQ==\",\"additionalParameters\":{}}",
+      "credentialData" : "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\",\"additionalParameters\":{}}"
+    } ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-meldingen" ],
+    "notBefore" : 0,
+    "groups" : [ ]
   } ],
   "scopeMappings" : [ {
     "clientScope" : "offline_access",

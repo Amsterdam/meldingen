@@ -5,7 +5,9 @@ This guide explains how to set up and run the project locally using Docker.
 Before starting with the setup, make sure the following are installed:
 
 - Git
-- Docker
+- Docker with Compose v2
+- Python 3.13 and `uv` for running the API outside Docker
+- VS Code with the Python and Python Debugger extensions for local debugging
 
 ## Cloning the repository
 Now let's clone the repository:
@@ -16,22 +18,68 @@ git clone https://github.com/Amsterdam/meldingen.git
 
 ## Copy the `.env.example` to `.env`
 After cloning the repository, navigate to the root directory and copy the 
-`.env.example` to `.env.`.
+`.env.example` to `.env`.
+
+Compose uses `.env.example` by default. To use your local overrides, add
+`MELDINGEN_ENV_FILE=.env` to `.env`. Never put production credentials in either
+example file.
+
+## Compose profiles
+
+| Profile | Services | Command |
+| --- | --- | --- |
+| `dev` | database, Azurite, imgproxy, Mailpit, Keycloak | `docker compose --profile dev up -d --build` |
+| `test` | database, Azurite, imgproxy, Mailpit, pytest runner | `make test-ci` |
+| `full` | API and all supporting services, including Camel, docs, collector and Jaeger | `docker compose --profile full up -d --build` |
+
+Always select a profile: plain `docker compose up` starts no services.
+Do not combine `dev` or `full` with `test`.
+
+### Run the API locally in VS Code
+
+This workflow requires your own local launch configuration and pre-launch task;
+files in `.vscode/` are ignored and are not included in the repository.
+
+```bash
+cp .env.example .env
+uv sync --frozen
+```
+
+Select the `.venv` interpreter in VS Code and launch **Meldingen: local API**.
+The pre-launch task starts the `dev` dependencies, builds the API image and uses
+one-off containers to migrate and seed the database and create the storage
+container. No API container remains running; VS Code runs Uvicorn locally with
+reload and subprocess debugging.
+
+The launch configuration reads `.env` and overrides the container hostnames
+with `localhost` and the published ports. Telemetry is disabled with
+`OTEL_SDK_DISABLED=true`, so no collector or Jaeger is needed. imgproxy still
+accesses Azurite over the Docker network.
+
+If a full stack is already running, stop it first to avoid conflicting API
+ports and leaving unwanted containers running:
+
+```bash
+docker compose --profile full down
+```
+
+`make up-dev` starts just the dependencies without launching VS Code. Stop them
+with `docker compose --profile dev down`; omit `--volumes` to keep local data.
 
 ## Building the Docker images
 While in the root directory now pull the relevant images and build the services:
 
 ```bash
 cd meldingen/
-docker-compose pull
-docker-compose build
+docker compose --profile full pull --ignore-buildable
+docker compose --profile full build
 ```
 
 ## Starting the containers
 To initiate the containers start them by running the following command:
 
 ```bash
-docker-compose up -d
+docker compose --profile full up -d
 ```
 
 This will launch the following containers:
@@ -42,6 +90,12 @@ This will launch the following containers:
 - **azurite**: File storage
 - **imgproxy**: Image generation / thumbnails etc.
 - **docs**: Documentation service.
+- **mailpit**: Local SMTP server and mail viewer.
+- **camel**: Integration routes.
+- **otel-collector** and **jaeger**: Telemetry collection and viewer.
+
+To also enable imgproxy tracing for the full stack, set
+`IMGPROXY_OPEN_TELEMETRY_ENABLE=true` in `.env`. Leave it disabled for `dev`.
 
 Once the containers are running, you can access the Meldingen API at 
 [http://localhost:8000](http://localhost:8000/docs). 
@@ -56,10 +110,10 @@ The documentation can be found at [http://localhost:8001/](http://localhost:8001
 The best way to restart your containers after changes is:
 
 ```bash
-docker compose down
+docker compose --profile full down
 cp .env.example .env
-docker compose build
-docker compose up -d
+docker compose --profile full build
+docker compose --profile full up -d
 ```
 
 ## Authentication and authorization
@@ -75,7 +129,7 @@ Leave the client secret empty.
 
 Afterwards you get forwarded to a keycloak login.
 
-The username is ```user@example.com``` and the password ```password```
+Log in with `user@example.com` or `user2@example.com`. The password for both test users is `password`.
 
 ### Keycloak
 
@@ -87,11 +141,12 @@ Provider for Meldingen.
 A user named `admin` is provided within the `master` realm. This user is 
 configured with the username `admin` and password `admin`.
 
-### Default User (meldingen realm)
+### Default Users (meldingen realm)
 
-A default user named `meldingen_user` is provided within the `meldingen` realm. 
-This user is configured with the same email address (user@example.com) as the 
-user we created earlier in the documentation. The password is `password`.
+Two default test users are provided within the `meldingen` realm:
+`meldingen_user` (`user@example.com`) and `meldingen_user2` (`user2@example.com`).
+Both email addresses are added to the backend database by `meldingen-entrypoint.sh`.
+The password for both users is `password`.
 
 ### Accessing Keycloak
 

@@ -56,6 +56,34 @@ Feature: Melding Form
         And the state of the melding should be "submitted"
         And a confirmation email should be sent to "test@example.com"
 
+    Scenario: A melder can submit without attachments or contact information
+        When I create a melding with text "De container is vol"
+        Then the melding should be classified as "Containers"
+        And the melding should contain a token
+        When I retrieve the additional questions through my classification
+        And I answer the additional questions with the text "text"
+        And I finish my current step by completing "ANSWER_QUESTIONS"
+        Then I should receive a response with the current content of my melding
+        Given I know the latitude "52.3680605" and longitude "4.897092" values of my melding
+        When I add the location as geojson to my melding
+        And I finish my current step by completing "SUBMIT_LOCATION"
+        Then I should receive a response with the current content of my melding
+        When I check the attachments of my melding
+        Then there should be "0" attachments
+        When I finish my current step by completing "ADD_ATTACHMENTS"
+        Then I should receive a response with the current content of my melding
+        And the state of the melding should be "attachments_added"
+        When I finish my current step by completing "ADD_CONTACT_INFO"
+        Then I should receive a response with the current content of my melding
+        And the state of the melding should be "contact_info_added"
+        And the melding contains no contact information
+        When I finish my current step by completing "SUBMIT"
+        Then I should receive a response with the current content of my melding
+        And the state of the melding should be "submitted"
+        And the melding contains no contact information
+        When I finish my current step by completing "SUBMIT"
+        Then I should be told that I am not allowed to change the state because the token has been invalidated
+
     Scenario: A submitted unclassifiable melding by melder should get default classification
         When I create a melding with text "unclassifiable"
         Then the melding should get the default classification

@@ -4,8 +4,9 @@ __pycache__/
 
 .env*
 .coverage
+test-results/
 .devcontainer/
-.vscode/
+.vscode/*
 
 seed/*.json
 

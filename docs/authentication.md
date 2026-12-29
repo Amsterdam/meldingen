@@ -25,7 +25,7 @@ We need to configure the following environment variables for this to work proper
 
 You may find examples of these fields for keycloak (`.env.example`) and Entra ID (`.env.example.entra`) in the repository. Both of these should work out of the box. All you need to do is copy them from the example to `.env`.
 
-Lastly, you need to ensure that the user you login with is inserted into the database. For Keycloak, we use `user@example.com`, which is pre-created in the database migration. For Entra ID, you will need to create a user with the email you plan to use for logging in. For this, you can use the command `python main.py users add user@example.com`
+Lastly, you need to ensure that the user you login with is inserted into the database. For local Keycloak, `user@example.com` and `user2@example.com` are provided in the realm import and added to the backend database by `meldingen-entrypoint.sh`. Both test users use the password `password`. For Entra ID, you will need to create a user with the email you plan to use for logging in. For this, you can use the command `python main.py users add user@example.com`
 
 ### OIDC full flow
 

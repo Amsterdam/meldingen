@@ -1,9 +1,37 @@
 import logging
+import os
+import subprocess
+import sys
 
 import pytest
 
 from meldingen.config import settings
 from meldingen.main import register_log_filter
+
+
+@pytest.mark.parametrize(
+    ("ci", "sdk_disabled", "expected"),
+    [(None, "true", False), (None, "TRUE", False), (None, "false", True), ("true", "false", False)],
+)
+def test_telemetry_initialization(ci: str | None, sdk_disabled: str, expected: bool) -> None:
+    env = {key: value for key, value in os.environ.items() if key != "CI"}
+    env["OTEL_SDK_DISABLED"] = sdk_disabled
+    if ci is not None:
+        env["CI"] = ci
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import meldingen.main as main; print(hasattr(main, 'metric_reader'))",
+        ],
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.stdout.strip() == str(expected)
 
 
 @pytest.mark.parametrize(

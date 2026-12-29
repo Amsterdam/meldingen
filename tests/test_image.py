@@ -15,6 +15,7 @@ from meldingen.image import (
     BaseMetadataStripper,
     ImageOptimizerException,
     ImageOptimizerTask,
+    IMGProxyContainerClientException,
     IMGProxyImageOptimizer,
     IMGProxyImageOptimizerUrlGenerator,
     IMGProxyImageProcessor,
@@ -227,6 +228,30 @@ async def test_imgproxy_metadata_stripper_request_failed() -> None:
         await strip_metadata("path/to/image.jpg")
 
     filesystem.write.assert_not_called()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("operation", ["process", "strip_metadata"])
+async def test_imgproxy_requires_container_client(operation: str) -> None:
+    async def filesystems() -> AsyncIterator[Filesystem]:
+        available: list[Filesystem] = []
+        for filesystem in available:
+            yield filesystem
+
+    filesystem_factory = Mock(BaseFilesystemFactory, side_effect=filesystems)
+    http_client = AsyncMock(AsyncClient)
+    url_generator = Mock(IMGProxyImageOptimizerUrlGenerator)
+
+    with pytest.raises(IMGProxyContainerClientException, match="^Failed to get container client!$"):
+        if operation == "process":
+            process = IMGProxyImageProcessor(url_generator, http_client, filesystem_factory)
+            await process("path/to/image.jpg", "processed")
+        else:
+            strip_metadata = IMGProxyMetadataStripper(url_generator, http_client, filesystem_factory)
+            await strip_metadata("path/to/image.jpg")
+
+    http_client.stream.assert_not_called()
+    http_client.get.assert_not_awaited()
 
 
 @pytest.mark.anyio
