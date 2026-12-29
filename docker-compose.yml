@@ -36,7 +36,7 @@ services:
 
   tests:
     profiles: [test]
-    image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-backend}:${VERSION:-latest}
+    image: ${REGISTRY:-localhost:5000}/${REPOSITORY:-signalen/meldingen-backend}:${VERSION:-latest}-test
     build:
       context: .
       args:
