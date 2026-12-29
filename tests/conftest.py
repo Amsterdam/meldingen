@@ -62,7 +62,8 @@ for _logger_name in _NOISY_LOGGERS:
     logging.getLogger(_logger_name).setLevel(logging.WARNING)
 
 
-class JsonMailpitAPI(MailpitAPI):
+# mailpit-api-client does not provide typing metadata.
+class JsonMailpitAPI(MailpitAPI):  # type: ignore[misc]
     # mailpit-api-client 1.0.0 sends form data, but Mailpit expects JSON.
     def delete_messages(self, ids: list[str]) -> None:
         response = httpx.request(
